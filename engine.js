@@ -468,7 +468,7 @@ module.exports = function engine(db){
             iso = new Date(nextWindow(ms)).toISOString();
             await q(`UPDATE jobs SET status = 'pause', pause_until = $1, last_error = NULL WHERE id = $2`, [iso, job.id]);
         }
-        reason = String(reason || "").trim().slice(0, 500);
+        reason = String(reason || "").trim().slice(0, 500) || "в связи с большим количеством заявок";
         await q(`UPDATE jobs SET moved_at = $1, moved_to = $2, moved_note = $3 WHERE id = $4`, [now(), iso, reason, job.id]);
         const fd = new Date(iso).toLocaleString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
         await note(o.id, `Рассылка №${job.m} перенесена на ${fd} МСК${started ? " (уже идущая — пауза до этой даты, потом продолжится сама)" : ""}${reason ? `. Причина: ${reason}` : ""}. Клиенту отправлено уведомление (письмо + кабинет + пуш)`, who);
