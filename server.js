@@ -699,6 +699,8 @@ function parseBase(text, defaultBase){
         if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/cover-letter$/))){
             const o = await one(`SELECT * FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
             if(!o.base) return json(res, 400, {error: "У заказа нет рассылки — отправьте письмо файлом через «Письмо клиенту»"});
+            if(!Number(o.cover)) return json(res, 400, {error: "К этому заказу персональное письмо не заказано — клиент выбрал стандартное. Поменять письмо напрямую можно через orders/<id>/letter"});
+            if(o.cover_ok) return json(res, 400, {error: "Клиент уже подтвердил персональное письмо"});
             const b = await body(req, 40000), text = clean(b.text, 4000), subject = clean(b.subject, 200);
             if(text.length < 40) return json(res, 400, {error: "Напишите текст письма"});
             const subj = subject || engine.letterFor({...o, letter: "", subject: ""}).subject;
@@ -706,6 +708,7 @@ function parseBase(text, defaultBase){
             await engine.note(o.id, `Персональное письмо отправлено клиенту на подтверждение (тема: ${subj})`, who);
             const o2 = await one(`SELECT * FROM orders WHERE id = $1`, [o.id]);
             Mail.T.coverDraft(o2, subj, text).catch(() => {});
+            engine.push.notify(o.email, {title: `💌 Ваше персональное письмо готово · заказ №${o.num}`, body: "Проверьте письмо и нажмите «Подтвердить» — после этого рассылка начнётся.", url: Mail.orderLink(o2), tag: "cover-" + o.id}).catch(() => {});
             return json(res, 200, {ok: true});
         }
         if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/delete$/))){
