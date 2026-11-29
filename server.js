@@ -416,6 +416,7 @@ function parseBase(text, defaultBase){
             if(o.status !== "new") return json(res, 200, {ok: true});
             await q(`UPDATE orders SET status = 'claimed', claimed_at = $1 WHERE id = $2 AND status = 'new'`, [now(), o.id]);
             await engine.note(o.id, "Клиент нажал «Я оплатил(а)»", "Клиент");
+            if(o.email) Mail.T.claimed(o).catch(() => {});
             Mail.owner(`💳 Клиент сообщил об оплате\nЗаказ №${o.num} · ${Mail.rub(o.price)}\n${o.first_name || ""} ${o.last_name || ""} · ${o.email}\nПроверьте карту и подтвердите в CRM: ${Mail.siteUrl()}/crm`, o.id);
             return json(res, 200, {ok: true, noCv: o.kind === "mailing" && !o.cv_b64});
         }
