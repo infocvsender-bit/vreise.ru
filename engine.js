@@ -437,6 +437,7 @@ module.exports = function engine(db){
         if(opt.client){ const e = sameDayCheck(at); if(e) throw new Error(e); }          // клиент: «сегодня» — только по правилу до 12:00 / не позже 15:00
         if(ms < Date.now() + (T ? 60e3 : 3600e3)) throw new Error(T ? "Время должно быть в будущем" : "Старт — не раньше чем через час от текущего момента");
         if(ms > Date.now() + 200 * DAY) throw new Error("Дата слишком далеко");
+        if(opt.client && Number(o.cover) && !T && ms < Date.parse(job.start_at)) throw new Error("Время старта назначил менеджер — его можно только перенести на более позднее, раньше нельзя");     // заказ с персональным письмом: старт ставит менеджер, клиент — только позже
         const jobs = await q(`SELECT * FROM jobs WHERE order_id = $1 ORDER BY m`, [o.id]), day = t => Math.floor((t + MSK) / DAY);
         const prev = jobs.find(x => x.m === job.m - 1), next = jobs.find(x => x.m === job.m + 1);
         const GAPD = opt.client ? 2 : 1, fd = t => new Date(t).toLocaleDateString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit"});     // клиенту между рассылками — минимум один свободный день (26.11 → следующая с 28.11), менеджеру — просто позже

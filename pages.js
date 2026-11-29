@@ -339,7 +339,7 @@ ${active && j.status !== "pause" ? `<div class="chips"><span>🕒 ${fmtShort(sta
 ${active ? `<span class="hint">Старт: ${fmtShort(startMs)} МСК · плановое окончание: ${fmtShort(endMs)} МСК</span>` : ""}</div></div>
 <p class="jn">${info}</p>
 ${btns.length ? `<div class="ja">${btns.join("")}<span class="hint jmsg"></span></div>` : ""}
-${notStarted ? `<div class="jtf" hidden data-j="${esc(j.id)}"><label class="f">Новое время старта <small>— по Москве, с 06:00 до 18:00, не раньше чем через час; на сегодня — только до 12:00 (старт не позже 15:00); между рассылками — минимум один день</small><input class="in jtv" type="datetime-local" value="${mskVal}" step="60"></label>
+${notStarted ? `<div class="jtf" hidden data-j="${esc(j.id)}"><label class="f">Новое время старта <small>— ${Number(o.cover) ? "время старта назначил менеджер: его можно только перенести на более позднее, раньше нельзя. " : ""}по Москве, с 06:00 до 18:00, не раньше чем через час; на сегодня — только до 12:00 (старт не позже 15:00); между рассылками — минимум один день</small><input class="in jtv" type="datetime-local" value="${mskVal}"${Number(o.cover) ? ` min="${mskVal}"` : ""} step="60"></label>
 <div class="ja"><button class="btn gold sm jtsave" type="button">Сохранить время</button><button class="btn sm jline jtcancel" type="button">Отмена</button><span class="hint jtmsg"></span></div></div>` : ""}</div>`; }).join("")}</div>` : "";
     /* куда не отправлять / адрес для ответов */
     const exList = String(o.exclude || "").split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
