@@ -332,6 +332,7 @@ ${payBlock}
         if(notStarted) btns.push(`<button class="btn sm jline jtime" data-j="${esc(j.id)}" type="button">🕒 Изменить время</button>`);
         if(active) btns.push(`<button class="btn sm jbtn jred" data-j="${esc(j.id)}" data-a="cancel" type="button">✖ Отменить рассылку</button>`);
         return `<div class="jc2"><div class="jh"><b>Рассылка №${j.m}</b><span class="jst ${j.status}">${badge}</span></div>
+${j.moved_at && j.moved_to && ["wait", "pause"].includes(j.status) ? `<div class="movd">📅 <b>Рассылка перенесена</b> — новая дата ${j.started_at ? "продолжения" : "старта"}: <b>${fmtShort(Date.parse(j.moved_to))} МСК</b>${j.moved_note ? `<br><span>Причина: ${esc(j.moved_note)}</span>` : ""}<br><span>Делать ничего не нужно — рассылка стартует сама. Не подходит дата — напишите менеджеру в чате.</span></div>` : ""}
 ${active && j.status !== "pause" ? `<div class="chips"><span>🕒 ${fmtShort(startMs)} – ${fmtShort(endMs)} МСК</span><span class="dk">${Math.round(act / 3600e3)} ч</span></div>` : ""}
 <div class="bigp"><div class="bgn">${pct}<small>%</small></div><div class="bgr"><div class="bar"><i style="width:${pct}%"></i></div>
 <div>${j.status === "done" ? `✅ Резюме отправлено в <b>${sentN.toLocaleString("ru-RU")}</b> ${sentN % 10 === 1 && sentN % 100 !== 11 ? "компанию" : "компаний"}` : total ? `Отправлено: <b>${sentN}</b> из ${total.toLocaleString("ru-RU")} адресов` : j.status === "stop" ? "Рассылка не была запущена" : "Отправлено: <b>0</b> · адреса подберём перед стартом"}</div>

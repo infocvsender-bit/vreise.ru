@@ -353,3 +353,5 @@ details.prev .pvb{margin:0 22px;padding:14px 16px;border:1px solid #d5e3e6;borde
 
 details.payd{margin-top:14px;border:1.5px dashed #9fb6bb;border-radius:14px;padding:0 16px;background:#f7fafb}details.payd>summary{cursor:pointer;font-weight:700;color:var(--deep);padding:13px 0;list-style:none}details.payd>summary::-webkit-details-marker{display:none}
 details.payd[open]{padding-bottom:6px}details.payd[open]>summary{border-bottom:1px solid #e1ebed;margin-bottom:12px}
+.movd{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#fff6e0;border:1px solid #f0d58a;color:#5a4300;line-height:1.5}
+.movd span{font-size:13px;color:#7a6320}

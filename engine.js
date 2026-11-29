@@ -449,6 +449,35 @@ module.exports = function engine(db){
         return new Date(at2).toISOString();
     }
 
+    /* менеджер (CRM / админ-бот): «рассылка перенесена» на выбранную дату; клиенту — письмо, пуш и плашка в кабинете.
+       Ещё не начатая — просто новый старт; уже идущая — пауза до выбранной даты (потом продолжится сама). at — «YYYY-MM-DD» или «YYYY-MM-DDTHH:MM» по Москве (без времени — 06:00) */
+    async function postponeJob(job, at, reason, who){
+        const o = await one(`SELECT * FROM orders WHERE id = $1`, [job.order_id]); if(!o) throw new Error("Нет заказа");
+        if(!["wait", "pause", "run"].includes(job.status)) throw new Error("Перенести можно только запланированную, идущую или приостановленную рассылку");
+        if(o.status === "cancelled") throw new Error("Заказ отменён");
+        at = String(at || "").trim(); if(/^\d{4}-\d{2}-\d{2}$/.test(at)) at += "T06:00";
+        const ms = parseMsk(at); if(!Number.isFinite(ms)) throw new Error("Неверная дата: нужен формат ГГГГ-ММ-ДД");
+        const started = Number((await one(`SELECT COUNT(*) AS n FROM queue WHERE job_id = $1`, [job.id])).n) > 0;
+        let iso;
+        if(!started){
+            iso = await setJobTime(o, job, at);
+            await q(`UPDATE jobs SET status = 'wait', pause_until = NULL WHERE id = $1 AND status = 'pause' AND last_error IS NULL`, [job.id]);
+        } else {
+            if(ms < Date.now() + 3600e3) throw new Error("Дата должна быть в будущем (не раньше чем через час)");
+            if(ms > Date.now() + 200 * DAY) throw new Error("Дата слишком далеко");
+            iso = new Date(nextWindow(ms)).toISOString();
+            await q(`UPDATE jobs SET status = 'pause', pause_until = $1, last_error = NULL WHERE id = $2`, [iso, job.id]);
+        }
+        reason = String(reason || "").trim().slice(0, 500);
+        await q(`UPDATE jobs SET moved_at = $1, moved_to = $2, moved_note = $3 WHERE id = $4`, [now(), iso, reason, job.id]);
+        const fd = new Date(iso).toLocaleString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
+        await note(o.id, `Рассылка №${job.m} перенесена на ${fd} МСК${started ? " (уже идущая — пауза до этой даты, потом продолжится сама)" : ""}${reason ? `. Причина: ${reason}` : ""}. Клиенту отправлено уведомление (письмо + кабинет + пуш)`, who);
+        const j2 = await one(`SELECT * FROM jobs WHERE id = $1`, [job.id]);
+        if(o.email) Mail.T.postponed(o, j2, iso, reason, started).catch(() => {});
+        Push.notify(o.email, {title: `📅 Рассылка №${job.m} перенесена · заказ №${o.num}`, body: `Новая дата: ${fd} МСК. Подробности — в личном кабинете.`, url: Mail.orderLink(o), tag: "moved-" + job.id}).catch(() => {});
+        return iso;
+    }
+
     /* владелец: добавить заказу ещё одну рассылку (без доплаты); opt = {now: true} или {at: "YYYY-MM-DDTHH:MM"} по Москве */
     async function addJob(o, opt = {}){
         if(!o.base) throw new Error("У заказа нет рассылки");
@@ -500,5 +529,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };

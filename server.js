@@ -878,6 +878,12 @@ function parseBase(text, defaultBase){
             await engine.note(o.id, `База заказа изменена: «${C.baseName(o.base)}»${o.extra_base ? ` + «${C.baseName(o.extra_base)}»` : ""} → «${C.baseName(nb)}»${ex ? ` + «${C.baseName(ex)}»` : ""} (цена заказа не пересчитывается)`, who);
             return json(res, 200, {ok: true});
         }
+        if(req.method === "POST" && (m = p.match(/^\/jobs\/([\w-]+)\/postpone$/))){        // «рассылка перенесена»: дата + причина → клиенту письмо, пуш и плашка в кабинете
+            const j = await one(`SELECT * FROM jobs WHERE id = $1`, [m[1]]); if(!j) return json(res, 404, {error: "нет задания"});
+            const b = await body(req);
+            try { const at = await engine.postponeJob(j, clean(b.at || b.date, 20), clean(b.reason, 500), who); return json(res, 200, {ok: true, at}); }
+            catch(e){ return json(res, 400, {error: e.message || "Не удалось"}); }
+        }
         if(req.method === "POST" && (m = p.match(/^\/jobs\/([\w-]+)\/time$/))){            // владелец ставит время старта ещё не начавшейся рассылки
             const j = await one(`SELECT * FROM jobs WHERE id = $1`, [m[1]]); if(!j) return json(res, 404, {error: "нет задания"});
             if(!["wait", "pause"].includes(j.status) || Number((await one(`SELECT COUNT(*) AS n FROM queue WHERE job_id = $1`, [j.id])).n)) return json(res, 400, {error: "Время можно менять только у рассылки, которая ещё не началась"});
@@ -1061,7 +1067,7 @@ function parseBase(text, defaultBase){
                 const rest = u.pathname.slice("/api/hook".length);
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
-                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|ai-resume|ai-resume\.docx|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes))$/.test(rest)) return json(res, 404, {error: "not found"});
+                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|ai-resume|ai-resume\.docx|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
                 if(req.method === "GET" && /^\/jobs\/[\w-]+$/.test(rest)){ const j = await one(`SELECT id, order_id, m, status FROM jobs WHERE id = $1`, [rest.slice(6)]); return j ? json(res, 200, j) : json(res, 404, {error: "нет задания"}); }
                 const u2 = new URL(u); u2.pathname = "/crm/api" + rest; u2.viaBot = true;
                 return await crmApi(req, res, u2);

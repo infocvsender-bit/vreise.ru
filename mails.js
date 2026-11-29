@@ -81,6 +81,14 @@ const T = {
         `<p>Здравствуйте, ${esc(o.first_name || "")}!</p><p>Мы составили для вас персональное сопроводительное письмо. Вот как оно выглядит:</p>
          <div style="margin:16px 0;padding:16px 18px;border:1px solid #d5e3e6;border-radius:12px;background:#f6fafb"><div style="font-size:13px;color:#5b727a">Тема письма</div><div style="font-weight:700;margin:2px 0 12px">${esc(subject)}</div><div style="font-size:13px;color:#5b727a">Текст письма</div><div style="margin-top:4px">${esc(text).replace(/\n/g, "<br>")}</div></div>
          <p><b>Рассылка начнётся только после вашего подтверждения.</b> Откройте личный кабинет, проверьте письмо и нажмите «Подтвердить». Нужны правки — поправьте текст там же или напишите менеджеру.</p>`, "Проверить и подтвердить", orderLink(o)),
+    postponed: (o, j, iso, reason, started) => { const d = new Date(iso), f = o2 => d.toLocaleString("ru-RU", o2),
+        day = f({timeZone: "Europe/Moscow", weekday: "long", day: "numeric", month: "long", year: "numeric"}), tm = f({timeZone: "Europe/Moscow", hour: "2-digit", minute: "2-digit"});
+        return toClient(o.email, `Рассылка №${j.m} по заказу №${o.num} перенесена на ${f({timeZone: "Europe/Moscow", day: "numeric", month: "long"})}`,
+        `<p>Здравствуйте, ${esc(o.first_name || "")}!</p><p>Мы перенесли рассылку <b>№${j.m}</b> по вашему заказу <b>№${o.num}</b>.</p>
+         <div style="margin:16px 0;padding:16px 18px;border:1px solid #d5e3e6;border-radius:12px;background:#f6fafb"><div style="font-size:13px;color:#5b727a">Новая дата ${started ? "продолжения" : "старта"}</div><div style="font-weight:700;font-size:18px;margin-top:2px">${esc(day)}, с ${tm} по Москве</div></div>
+         ${reason ? `<p><b>Причина:</b> ${esc(reason)}</p>` : ""}
+         <p>${started ? "Рассылка поставлена на паузу и продолжится сама с того места, где остановилась." : "Рассылка начнётся сама в указанный день."} Делать ничего не нужно — письма уходят только по будням с 06:00 до 18:00 по Москве, небольшими порциями. Оплата за заказ сохраняется, платить повторно не нужно.</p>
+         <p>Новая дата уже указана в личном кабинете. Если она вам не подходит — напишите нам в чате на сайте, подберём другую.</p>`, "Личный кабинет", orderLink(o)); },
     expired: o => toClient(o.email, `Заказ №${o.num} отменён — оплата не поступила`,
         `<p>Здравствуйте, ${esc(o.first_name || "")}!</p><p>Мы не получили оплату по заказу <b>№${o.num}</b> (${esc(o.title)}) в течение 12 часов, поэтому заказ отменён и удалён. Деньги с вас не списывались.</p>
          <p>Если вы всё ещё хотите заказать услугу — оформите заказ заново, это займёт пару минут. Если вы уже оплатили, но заказ отменился, напишите нам в чате на сайте — мы всё проверим.</p>`, "Оформить повторно", `${siteUrl()}/order${o.slug ? "?s=" + encodeURIComponent(o.slug) : ""}`),
