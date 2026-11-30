@@ -29,6 +29,9 @@ function sameDayCheck(at, nowMs = Date.now()){
     if(ms < nowMs) return "Это время уже прошло — выберите более позднее";
     return "";
 }
+/* Решение владельца 30.11: клиент выбирает старт рассылки только на будний день (пн–пт); на выходной — ошибка. Менеджер в CRM/боте может ставить любую дату (рассылка сама перенесётся на рабочий день). */
+const WEEKEND_MSG = "Это выходной день. Рассылку можно заказать на будний день — с понедельника по пятницу.";
+function weekendCheck(at){ const ms = parseMsk(at); if(!Number.isFinite(ms)) return ""; const d = mskParts(ms).dow; return d === 0 || d === 6 ? WEEKEND_MSG : ""; }
 /* Пауза клиента — не дольше 2 рабочих дней: прибавляем 2 будних дня (суббота и воскресенье не считаются) */
 const PAUSE_DAYS = 2;
 function addWorkdays(ms, n){ let t = ms, k = 0; while(k < n){ t += DAY; const w = mskParts(t).dow; if(w >= 1 && w <= 5) k++; } return t; }
@@ -495,7 +498,7 @@ module.exports = function engine(db){
     async function setJobTime(o, job, at, opt = {}){
         const T = isTest(o), ms = parseMsk(at); if(!Number.isFinite(ms)) throw new Error("Неверная дата");
         const p = mskParts(ms); if(!T && (p.h < WIN_FROM || p.h >= WIN_TO)) throw new Error("Время старта — с 06:00 до 18:00 по Москве");
-        if(opt.client){ const e = sameDayCheck(at); if(e) throw new Error(e); }          // клиент: «сегодня» — только по правилу до 12:00 / не позже 15:00
+        if(opt.client){ const e = weekendCheck(at) || sameDayCheck(at); if(e) throw new Error(e); }          // клиент: «сегодня» — только по правилу до 12:00 / не позже 15:00
         if(ms < Date.now() + (T ? 60e3 : 3600e3)) throw new Error(T ? "Время должно быть в будущем" : "Старт — не раньше чем через час от текущего момента");
         if(ms > Date.now() + 200 * DAY) throw new Error("Дата слишком далеко");
         if(opt.client && Number(o.cover) && !T && ms < Date.parse(job.start_at)) throw new Error("Время старта назначил менеджер — его можно только перенести на более позднее, раньше нельзя");     // заказ с персональным письмом: старт ставит менеджер, клиент — только позже
@@ -591,5 +594,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {askReviews, sendPromos, PROMO_PCT, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {askReviews, sendPromos, PROMO_PCT, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, weekendCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };
