@@ -25,7 +25,6 @@ function sameDayCheck(at, nowMs = Date.now()){
     const day = t => Math.floor((t + MSK) / DAY); if(day(ms) !== day(nowMs)) return "";
     const np = mskParts(nowMs), p = mskParts(ms);
     if(np.dow < 1 || np.dow > 5 || np.h >= TODAY_UNTIL) return NO_PLACES;
-    if(p.h > TODAY_LAST_START) return `Сегодня старт возможен не позже ${TODAY_LAST_START}:00 по Москве`;
     if(ms < nowMs) return "Это время уже прошло — выберите более позднее";
     return "";
 }
@@ -46,6 +45,13 @@ function nextWindow(ms){                                   // ближайший
         else return t;
     }
     return t;
+}
+/* Решение владельца 30.11: рассылка не стартует позже 13:00 МСК — если старт выпадает на время после 13:00 (выбрано клиентом или подтверждения пришли позже), старт переносится на следующий рабочий день с 06:00 (раньше 08:00 — вся рассылка за один день) */
+const START_LAST_H = 13;
+function lateShift(ms){
+    const p = mskParts(ms); if(p.dow < 1 || p.dow > 5 || p.h <= START_LAST_H || p.h >= WIN_TO) return ms;
+    const day0 = Date.UTC(p.d.getUTCFullYear(), p.d.getUTCMonth(), p.d.getUTCDate()) - MSK;
+    return nextWindow(day0 + DAY);
 }
 const parseMsk = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(String(s || "")); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]) - MSK : NaN; };
 
@@ -224,7 +230,7 @@ module.exports = function engine(db){
         for(let m = 1; m <= Number(o.times || 1); m++){
             let chosen = parseMsk(sched[m - 1]); if(Number.isFinite(chosen)){ const wd = mskParts(chosen).dow; if(wd === 6) chosen += 2 * DAY; else if(wd === 0) chosen += DAY; }   // выходной → тот же час в понедельник
             const want = Math.max(Number.isFinite(chosen) ? chosen : Date.now() + (m - 1) * WEEK, Date.now(), prev ? prev + 2 * DAY : 0);
-            const at = nextWindow(want); prev = at;
+            const at = lateShift(nextWindow(want)); prev = at;
             await q(`INSERT INTO jobs(id, order_id, m, status, start_at) VALUES($1,$2,$3,'wait',$4)`, [uuid(), o.id, m, new Date(at).toISOString()]);
         }
         await q(`UPDATE orders SET status = 'in_progress' WHERE id = $1`, [o.id]);
@@ -314,6 +320,11 @@ module.exports = function engine(db){
                     if(o.kind === "mailing" && !o.cv_b64) continue;                      // резюме не прикреплено — рассылка не начнётся, пока клиент не загрузит файл в кабинете
                     /* 30.11: кнопки «Старт рассылки» больше нет — рассылка стартует сама, когда подтверждены оплата, e-mail и (если заказано) персональное письмо / резюме */
                     if(o.kind === "cv" && o.base && !o.res_ok) continue;               // резюме + рассылка: ждём, пока клиент проверит и подтвердит готовое резюме
+                    if(!isTest(o) && Date.parse(job.start_at) <= Date.now() && inWindow(Date.now()) && mskParts(Date.now()).h > START_LAST_H && ["paid", "in_progress"].includes(o.status)){    // уже после 13:00 — сегодня не стартуем, переносим на следующий рабочий день с 06:00
+                        const ns = lateShift(Date.now()); await q(`UPDATE jobs SET start_at = $1 WHERE id = $2`, [new Date(ns).toISOString(), job.id]);
+                        await note(o.id, `Рассылка №${job.m}: сегодня после 13:00 не стартуем — старт перенесён на ${new Date(ns).toLocaleString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"})} МСК`, "Система");
+                        continue;
+                    }
                     if(Date.parse(job.start_at) > Date.now() || (!isTest(o) && !inWindow(Date.now())) || !["paid", "in_progress"].includes(o.status) || !o.email_ok) continue;           // ждём оплату и подтверждение e-mail
                     try { await prepare(job, o); } catch(e){
                         await q(`UPDATE jobs SET last_error = $1 WHERE id = $2`, [String(e.message).slice(0, 300), job.id]);

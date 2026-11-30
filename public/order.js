@@ -263,7 +263,7 @@
     function todayOpen(){ var n = mskNow(), dw = n.getUTCDay(); return dw >= 1 && dw <= 5 && n.getUTCHours() < 12; }
     function minTodayMin(){ var n = mskNow(); return Math.max(360, Math.floor((n.getUTCHours() * 60 + n.getUTCMinutes()) / 30) * 30 + 30); }
     function timeOpts(d, sel){
-        var today = d === mskDay(0), from = today ? minTodayMin() : 360, to = today ? 15 * 60 : 17 * 60 + 30, list = [];
+        var today = d === mskDay(0), from = today ? minTodayMin() : 360, to = 17 * 60 + 30, list = [];
         for(var m = from; m <= to; m += 30) list.push(p2(Math.floor(m / 60)) + ":" + p2(m % 60));
         if(!list.length) list.push("06:00");
         if(list.indexOf(sel) < 0) sel = list.indexOf("10:00") >= 0 ? "10:00" : list[0];
@@ -290,12 +290,14 @@
             var v = schedVals[Number(w.getAttribute("data-sw"))]; if(!v || !v.d) return;
             var dw = new Date(v.d + "T00:00:00Z").getUTCDay();
             w.style.color = "";
-            if(v.d === mskDay(0)){
-                if(todayOpen()) w.textContent = "Сегодня — старт не позже 15:00; письма уйдут, как только вы и мы подтвердим заказ";
-                else { w.textContent = NO_PLACES; w.style.color = "#c0392b"; }
-            } else if(dw === 6 || dw === 0){ w.textContent = WEEKEND_MSG; w.style.color = "#c0392b"; } else w.textContent = "";
+            var hh = v.t ? Number(v.t.slice(0, 2)) + Number(v.t.slice(3, 5)) / 60 : 0;
+            if(v.d === mskDay(0) && !todayOpen()){ w.textContent = NO_PLACES; w.style.color = "#c0392b"; }
+            else if(dw === 6 || dw === 0){ w.textContent = WEEKEND_MSG; w.style.color = "#c0392b"; }
+            else if(hh > 13){ w.textContent = "Рассылка не успеет начаться в этот день — старт перенесётся на следующий рабочий день (с 06:00 по Москве). Чтобы рассылка пошла в этот день, выберите время до 13:00."; w.style.color = "#b26a00"; }
+            else if(hh >= 8) w.textContent = "Часть писем уйдёт в этот день до 18:00, остальные — на следующий рабочий день.";
+            else w.textContent = "Вся рассылка уйдёт в этот день до 18:00.";
             var wi = Number(w.getAttribute("data-sw"));
-            if(wi > 0 && schedVals[wi - 1]){ var gm = "Доступно с " + ruDate(minFor(wi)) + ". " + GAP_MSG; if(w.style.color !== "rgb(192, 57, 43)" && w.textContent !== NO_PLACES) w.textContent = (w.textContent ? w.textContent + ". " : "") + gm; }
+            if(wi > 0 && schedVals[wi - 1]){ var gm = "Доступно с " + ruDate(minFor(wi)) + ". " + GAP_MSG; if(w.style.color !== "rgb(192, 57, 43)" && w.textContent !== NO_PLACES && w.textContent !== WEEKEND_MSG) w.textContent = (w.textContent ? w.textContent + ". " : "") + gm; }
         });
     }
     if(schedBox) schedBox.addEventListener("change", function(e){
@@ -317,7 +319,6 @@
             if(isWeekend(v.d)) return WEEKEND_MSG;
             if(v.d === today){
                 if(!todayOpen()) return NO_PLACES;
-                if(v.t > "15:00") return "Сегодня старт возможен не позже 15:00 по Москве";
                 var tm = v.t.split(":"); if(Number(tm[0]) * 60 + Number(tm[1]) < minTodayMin() - 30) return "Это время уже прошло — выберите более позднее";
             }
             if(prev && v.d < addDays(prev, 2)) return "Рассылка №" + (i + 1) + " доступна с " + ruDate(addDays(prev, 2)) + ": между рассылками — минимум один день, чтобы вашу рассылку не приняли за спам";
