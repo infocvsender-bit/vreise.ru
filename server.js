@@ -697,6 +697,23 @@ function parseBase(text, defaultBase){
             const mails = await q(`SELECT subject, btn, sent_at, status, opened_at, opens, clicked_at, clicks FROM client_mails WHERE order_id = $1 ORDER BY sent_at DESC LIMIT 100`, [o.id]);
             return json(res, 200, {order: o, details: det, def, docs, replies, sent, jobs, notes, boxes, mails, link: Mail.orderLink(o), baseInfo});
         }
+        if(req.method === "GET" && (m = p.match(/^\/orders\/([\w-]+)\/files\.zip$/))){      // все файлы моряка одним архивом: резюме/старое резюме, документы, анкета
+            const o = await one(`SELECT id, num, kind, first_name, last_name, email, phone, position, vessel, comment, details, cv_name, cv_b64, res_name, res_b64 FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
+            const files = [], B = x => Buffer.from(x, "base64");
+            if(o.cv_b64) files.push({name: (o.kind === "cv" ? "Старое резюме - " : "Резюме - ") + (o.cv_name || "cv"), data: B(o.cv_b64)});
+            if(o.res_b64) files.push({name: "Готовое резюме - " + (o.res_name || "resume"), data: B(o.res_b64)});
+            for(const d of await q(`SELECT name, b64 FROM order_docs WHERE order_id = $1 ORDER BY added_at`, [o.id])) files.push({name: d.name, data: B(d.b64)});
+            if(!files.length) return json(res, 404, {error: "У клиента нет файлов"});
+            let det = {}; try { det = JSON.parse(o.details || "{}") || {}; } catch(e){}
+            const L = [`Заказ №${o.num}`, `Клиент: ${o.first_name} ${o.last_name}`, `E-mail: ${o.email}`, o.phone ? `Телефон: ${o.phone}` : "", o.position ? `Должность: ${o.position}` : "", o.vessel ? `Суда: ${o.vessel}` : ""].filter(Boolean);
+            const names = {dob: "Дата рождения", location: "Город", english: "Английский", minSalary: "Мин. зарплата (USD)", school: "Учебное заведение", vesselExp: "Опыт на судах", engines: "Двигатели", linkedin: "LinkedIn", eyes: "Глаза", height: "Рост", weight: "Вес", overall: "Размер робы", shoe: "Размер обуви", nokName: "Родственник", nokRel: "Кто он", nokPhone: "Телефон родственника"};
+            for(const k in names) if(det[k]) L.push(`${names[k]}: ${det[k]}`);
+            if(Array.isArray(det.messengers) && det.messengers.length) L.push("Мессенджеры: " + det.messengers.join(", "));
+            if(o.comment) L.push("", "Комментарий клиента:", o.comment);
+            files.unshift({name: "Анкета.txt", data: Buffer.from("\ufeff" + L.join("\r\n"), "utf8")});
+            const zipName = `Заказ ${o.num} - ${[o.first_name, o.last_name].filter(Boolean).join(" ")}.zip`;
+            return send(res, 200, require("./zip.js").make(files), "application/zip", {"Content-Disposition": `attachment; filename="order-${o.num}.zip"; filename*=UTF-8''${encodeURIComponent(zipName)}`});
+        }
         if(req.method === "GET" && (m = p.match(/^\/orders\/([\w-]+)\/doc\/([\w-]+)$/))){
             const d = await one(`SELECT name, b64 FROM order_docs WHERE id = $1 AND order_id = $2`, [m[2], m[1]]); if(!d) return json(res, 404, {error: "файла нет"});
             return send(res, 200, Buffer.from(d.b64, "base64"), M.mimeOf(d.name), {"Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(d.name)}`});
@@ -1144,7 +1161,7 @@ function parseBase(text, defaultBase){
                 const rest = u.pathname.slice("/api/hook".length);
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
-                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|ai-resume|ai-resume\.docx|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
+                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
                 if(req.method === "GET" && /^\/jobs\/[\w-]+$/.test(rest)){ const j = await one(`SELECT id, order_id, m, status FROM jobs WHERE id = $1`, [rest.slice(6)]); return j ? json(res, 200, j) : json(res, 404, {error: "нет задания"}); }
                 const u2 = new URL(u); u2.pathname = "/crm/api" + rest; u2.viaBot = true;
                 return await crmApi(req, res, u2);
