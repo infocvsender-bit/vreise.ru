@@ -88,7 +88,7 @@
         var mk = function(o){ var x = new Date(o.created_at); return String(x.getFullYear() * 100 + x.getMonth() + 1); };
         var all = d.orders.filter(function(o){ return (!tStatus || o.status === tStatus) && (!tService || (tService === "cv" ? o.kind === "cv" : o.kind === "mailing")) && (!tMonth || mk(o) === tMonth); });
         var rows = all.slice().sort(function(a, b){ return a.created_at < b.created_at ? 1 : -1; });
-        var paid = function(o){ return PAID.indexOf(o.status) >= 0; };
+        var paid = function(o){ return PAID.indexOf(o.status) >= 0 || (o.status === "cancelled" && !!o.done_at && !!o.paid_at); };  /* отмена клиентом после старта: деньги не возвращаются */
         var sum = function(list){ return list.filter(paid).reduce(function(a, o){ return a + Number(o.price); }, 0); };
         var dim = function(o){ return Math.round(Number(o.price) * DIMA); }, sumD = function(list){ return list.filter(paid).reduce(function(a, o){ return a + dim(o); }, 0); }, sumM = function(list){ return sum(list) - sumD(list); };
         var settled = Number(d.settled) || 0, out = function(o){ return paid(o) && Number(o.num) <= settled; }, sumOut = function(list){ return sumD(list.filter(out)); }, sumDue = function(list){ return sumD(list.filter(function(o){ return !out(o); })); };

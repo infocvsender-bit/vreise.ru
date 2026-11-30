@@ -601,8 +601,9 @@ let ENGINE = null;      // движок доступен и функциям в�
                 const left = await one(`SELECT COUNT(*) AS n FROM jobs WHERE order_id = $1 AND status IN ('wait','run','pause')`, [o.id]);
                 const sentAll = await one(`SELECT COALESCE(SUM(sent), 0) AS n FROM jobs WHERE order_id = $1`, [o.id]);
                 if(Number(left.n) === 0 && o.kind === "mailing"){
+                    /* решение владельца 30.11: отмена клиентом = статус «Отменён», менять заказ дальше нельзя; если письма уже уходили — done_at ставим, чтобы CRM считал оплату (возврата нет) */
                     if(Number(sentAll.n) === 0) await q(`UPDATE orders SET status = 'cancelled' WHERE id = $1`, [o.id]);
-                    else await q(`UPDATE orders SET status = 'done', done_at = $1 WHERE id = $2`, [now(), o.id]);
+                    else await q(`UPDATE orders SET status = 'cancelled', done_at = $1 WHERE id = $2`, [now(), o.id]);
                 }
                 Mail.owner(`✖ Клиент отменил рассылку №${j.m}\nЗаказ №${o.num} · ${o.first_name || ""} ${o.last_name || ""} · ${o.email}\nУже отправлено писем: ${j.sent}. Вопрос возврата оплаты — на вашей стороне.\n${Mail.siteUrl()}/crm`, o.id);
                 return json(res, 200, {ok: true});
