@@ -938,12 +938,12 @@ let ENGINE = null;      // движок доступен и функциям в�
             await q(`UPDATE orders SET email_ok = $1 WHERE id = $2 AND email_ok IS NULL`, [now(), o.id]); await engine.note(o.id, "E-mail отмечен подтверждённым вручную", who);
             return json(res, 200, {ok: true});
         }
-        if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/cab-msg$/))){          // сообщение клиенту ТОЛЬКО в личный кабинет (письмо — по галочке, без текста)
+        if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/cab-msg$/))){          // сообщение клиенту в личный кабинет; на почту уходит только уведомление без текста
             const o = await one(`SELECT * FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
             const b = await body(req, 8000), text = clean(b.text, 3000); if(!text) return json(res, 400, {error: "Пустое сообщение"});
             await engine.note(o.id, text, "Ответ менеджера");
             let mailed = false;
-            if(b.notify){ try { await Mail.T.reply(o, text, "", null); mailed = true; } catch(e){} }
+            try { await Mail.T.reply(o, text, "", null); mailed = true; } catch(e){}              // клиенту всегда уходит уведомление «новое сообщение» (без текста)
             return json(res, 200, {ok: true, mailed});
         }
         if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/reply$/))){
