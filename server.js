@@ -254,7 +254,8 @@ function parseBase(text, defaultBase){
         const jobs = await q(`SELECT * FROM jobs WHERE order_id = $1 ORDER BY m`, [o.id]);
         const msgs = await q(`SELECT at, author, text FROM notes WHERE order_id = $1 AND author IN ('Сообщение клиента', 'Ответ менеджера') ORDER BY at`, [o.id]);
         const sent = (jobs.length ? await q(`SELECT qu.company, qu.email, qu.sent_at FROM queue qu JOIN jobs j ON j.id = qu.job_id WHERE j.order_id = $1 AND qu.status = 'sent' ORDER BY qu.sent_at DESC LIMIT 200`, [o.id]) : []).map(r => ({company: Mask.maskCompany(r.company || ""), email: Mask.maskEmail(r.email), sent_at: r.sent_at}));
-        const std = o.base ? {cur: engine.letterFor(o), def: engine.letterFor({...o, letter: "", subject: ""})} : null;
+        const coverWait = !!(o.base && Number(o.cover) && !o.cover_ok), hasDraft = coverWait && !!String(o.draft_letter || "").trim();   // персональное письмо заказано, но клиент его ещё не подтвердил
+        const std = o.base ? {cur: engine.letterFor(hasDraft ? {...o, letter: o.draft_letter, subject: o.draft_subject || ""} : o), def: engine.letterFor({...o, letter: "", subject: ""}), coverWait, hasDraft} : null;
         const replies = o.base ? await q(`SELECT id, from_email, from_name, subject, text, kind, at FROM replies WHERE order_id = $1 AND kind <> 'bounce' ORDER BY at DESC LIMIT 100`, [o.id]) : [];
         if(replies.length){ const fw = new Set((await q(`SELECT reply_id FROM reply_fwd WHERE order_id = $1`, [o.id])).map(x => x.reply_id)); for(const r of replies) r.fwd = fw.has(r.id); }
         const rv = await one(`SELECT status FROM reviews WHERE order_id = $1`, [o.id]);
