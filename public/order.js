@@ -233,6 +233,7 @@
             var st = $("rvMsg"), b = $("rvGo"), n = Number($("rvVal").value), t = $("rvText").value.trim();
             if(!n){ st.textContent = "Поставьте оценку звёздами"; return; }
             if(t.length < 10){ st.textContent = "Напишите хотя бы пару предложений"; return; }
+            if(String(window.__tok).indexOf("demo-") === 0){ st.textContent = "Это тестовая форма из письма-примера: в настоящем письме отзыв отправится."; return; }
             b.disabled = true; st.textContent = "Отправляем…";
             fetch("/api/o/" + window.__tok + "/review", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({stars: n, text: t})})
                 .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })

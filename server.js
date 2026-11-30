@@ -1,7 +1,7 @@
 "use strict";
 /* Vreise.ru — сервер: сайт, заказы, CRM, рассылка. Только русский язык. */
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
-const openDb = require("./db.js"), makeEngine = require("./engine.js"), Mail = require("./mails.js"), M = require("./mailer.js"), C = require("./catalog.js"), P = require("./pages.js"), CRM = require("./crmpage.js"), Mask = require("./mask.js"), Resume = require("./resume.js"), Online = require("./online.js");
+const openDb = require("./db.js"), makeEngine = require("./engine.js"), Mail = require("./mails.js"), M = require("./mailer.js"), C = require("./catalog.js"), P = require("./pages.js"), CRM = require("./crmpage.js"), Mask = require("./mask.js"), Resume = require("./resume.js"), Online = require("./online.js"), Receipt = require("./receipt.js");
 const {env} = M;
 
 const PUB = path.join(__dirname, "public");
@@ -230,7 +230,8 @@ function parseBase(text, defaultBase){
             const tk = String(u.searchParams.get("o") || ""); let ask = null;                   // ссылка из письма «Оставьте отзыв» (?o=<токен заказа>)
             if(/^[A-Za-z0-9_-]{10,80}$/.test(tk)){
                 const o = await byToken(tk);
-                if(o){ const jb = await q(`SELECT sent FROM jobs WHERE order_id = $1`, [o.id]); ask = {token: o.token, state: (await one(`SELECT id FROM reviews WHERE order_id = $1`, [o.id])) ? "done" : reviewAllowed(o, jb) ? "form" : "na"}; }
+                if(tk === "demo-token-0000000") ask = {token: tk, state: "form"};              // тестовое письмо из CRM: форма видна, отправка — заглушка (order.js)
+                else if(o){ const jb = await q(`SELECT sent FROM jobs WHERE order_id = $1`, [o.id]); ask = {token: o.token, state: (await one(`SELECT id FROM reviews WHERE order_id = $1`, [o.id])) ? "done" : reviewAllowed(o, jb) ? "form" : "na"}; }
             }
             return send(res, 200, P.reviewsPage(await approvedReviews(200).catch(() => []), ask), "text/html; charset=utf-8", ask ? {"Cache-Control": "no-store"} : {});
         }
@@ -251,6 +252,14 @@ function parseBase(text, defaultBase){
             const o = await byToken(tk); if(!o) return send(res, 404, P.notFound());
             if(o.status !== "new") return redirect(res, "/o/" + o.token);
             return send(res, 200, await cabinetHtml(o, true), "text/html; charset=utf-8", {"Cache-Control": "no-store"});
+        }
+        m = p.match(/^\/o\/([A-Za-z0-9_-]{10,80})\/receipt$/);              // квитанция об оплате (PDF) — кнопка в кабинете и в письме «Оплата получена»
+        if(m){
+            const o = m[1] === "demo-token-0000000" ? {num: 9999, title: "Пример услуги", first_name: "Иван", last_name: "Петров", email: "ivan@example.com", price: 1999, status: "paid", paid_at: now(), created_at: now()} : await byToken(m[1]);
+            if(!o) return send(res, 404, P.notFound());
+            if(!Receipt.canGet(o)) return send(res, 404, P.notFound());
+            const buf = await Receipt.pdf(o); if(!buf) return send(res, 503, "Квитанция временно недоступна, попробуйте через минуту", "text/plain; charset=utf-8");
+            return send(res, 200, buf, "application/pdf", {"Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent("Квитанция №" + o.num + ".pdf")}`, "Cache-Control": "no-store"});
         }
         m = p.match(/^\/o\/([A-Za-z0-9_-]{10,80})(\/file)?$/);
         if(m){

@@ -13,25 +13,25 @@ function layout(title, body, btn, url){
     const A = "text-decoration:none;color:#ffffff", mailTo = String(env("SYS_SMTP_FROM") || env("SYS_SMTP_USER") || "").replace(/^.*<([^>]+)>.*$/, "$1").trim();
     const pill = (href, ico, label, bg) => href ? `<td style="padding:0 8px 0 0"><a href="${esc(href)}" style="display:inline-block;background:${bg};color:#ffffff;text-decoration:none;font-weight:bold;font-size:13px;padding:8px 14px 8px 10px;border-radius:999px"><img src="${esc(site)}/static/mail-${ico}.png" width="18" height="18" alt="" style="vertical-align:middle;border:0;margin-right:6px">${label}</a></td>` : "";
     const pills = pill(mailTo ? "mailto:" + mailTo : "", "mail", "Почта", "#0F4C5C");
-    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"></head><body style="margin:0;background:#eef3f4;font-family:Arial,Helvetica,sans-serif;color:#10262c">
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><style>ul,ol{list-style-position:inside;padding:0;margin:12px 0}</style></head><body style="margin:0;background:#eef3f4;font-family:Arial,Helvetica,sans-serif;color:#10262c">
 <table width="100%" cellpadding="0" cellspacing="0" style="background:#eef3f4;padding:24px 12px"><tr><td align="center">
 <table width="560" cellpadding="0" cellspacing="0" style="max-width:560px;width:100%;background:#ffffff;border-radius:14px;overflow:hidden">
-<tr><td style="background:#0A3340;padding:22px 28px 18px">
-<table cellpadding="0" cellspacing="0"><tr>
+<tr><td align="center" style="background:#0A3340;padding:22px 28px 18px;text-align:center">
+<table cellpadding="0" cellspacing="0" align="center"><tr>
 <td valign="middle" style="padding-right:14px"><a href="${esc(site)}" style="${A}"><img src="${esc(site)}/static/icon-192.png" width="52" height="52" alt="Vreise.ru" style="display:block;border:0;border-radius:50%"></a></td>
-<td valign="middle"><a href="${esc(site)}" style="${A};font-size:26px;font-weight:bold;letter-spacing:.3px;line-height:1.1;display:block">Vreise<span style="color:#F2B705;font-size:16px">.ru</span></a>
+<td valign="middle" style="text-align:left"><a href="${esc(site)}" style="${A};font-size:26px;font-weight:bold;letter-spacing:.3px;line-height:1.1;display:block">Vreise<span style="color:#F2B705;font-size:16px">.ru</span></a>
 <div style="color:#b9d3da;font-size:13px;line-height:1.4;margin-top:4px">Составление и рассылка резюме для моряков</div></td>
 </tr></table></td></tr>
 <tr><td style="background:#F2B705;height:4px;line-height:4px;font-size:0">&nbsp;</td></tr>
-<tr><td style="padding:28px">
-<h2 style="margin:0 0 14px;font-size:20px;color:#0A3340">${esc(title)}</h2>
-<div style="font-size:15px;line-height:1.6">${body}</div>
-${btn && url ? `<p style="margin:24px 0 4px"><a href="${esc(url)}" style="background:#F2B705;color:#1b1500;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:999px;display:inline-block">${esc(btn)}</a></p>` : ""}
+<tr><td align="center" style="padding:28px;text-align:center">
+<h2 style="margin:0 0 14px;font-size:20px;color:#0A3340;text-align:center">${esc(title)}</h2>
+<div style="font-size:15px;line-height:1.6;text-align:center">${body}</div>
+${btn && url ? `<p style="margin:24px 0 4px;text-align:center"><a href="${esc(url)}" style="background:#F2B705;color:#1b1500;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:999px;display:inline-block">${esc(btn)}</a></p>` : ""}
 </td></tr>
-<tr><td style="padding:20px 28px 22px;background:#f6f9fa;color:#5b727a;font-size:12.5px;line-height:1.6;border-top:1px solid #e3ebee">
+<tr><td align="center" style="text-align:center;padding:20px 28px 22px;background:#f6f9fa;color:#5b727a;font-size:12.5px;line-height:1.6;border-top:1px solid #e3ebee">
 <b style="color:#0A3340">Vreise.ru</b> — составление резюме и рассылка его в крюинговые компании.<br>
 Сайт: <a href="${esc(site)}" style="color:#0F4C5C;font-weight:bold;text-decoration:none">${esc(host)}</a>
-${pills ? `<table cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>${pills}</tr></table>` : ""}</td></tr>
+${pills ? `<table cellpadding="0" cellspacing="0" align="center" style="margin:14px auto 0"><tr>${pills}</tr></table>` : ""}</td></tr>
 </table></td></tr></table></body></html>`;
 }
 const strip = h => String(h).replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
@@ -64,10 +64,11 @@ const T = {
          <p>Ваш личный кабинет — страница заказа: <a href="${orderLink(o)}">${orderLink(o)}</a>. Вход без пароля, ссылка персональная — сохраните это письмо. В кабинете видны статус, статистика рассылки и ответы компаний.</p>
          <p>Оплатить заказ можно на странице заказа — реквизиты и сумма там. После перевода нажмите «Я оплатил(а)», мы проверим платёж и начнём работу.</p>`, "Подтвердить e-mail", `${orderLink(o)}/confirm`),
     paid: o => toClient(o.email, `Оплата заказа №${o.num} получена`,
-        o.kind === "cv"
+        (o.kind === "cv"
             ? `<p>Спасибо! Оплата заказа <b>№${o.num}</b> получена. Резюме будет готово в течение 6 часов — мы пришлём его на эту почту и добавим на страницу заказа.</p>`
             : `<p>Спасибо! Оплата заказа <b>№${o.num}</b> получена. Рассылка вашего резюме скоро начнётся. Все отправленные письма будут видны на странице заказа.</p>
-               <p>Ответы компаний придут прямо на вашу почту <b>${esc(o.email)}</b>, а также в личный кабинет!</p>`, "Личный кабинет", orderLink(o)),
+               <p>Ответы компаний придут прямо на вашу почту <b>${esc(o.email)}</b>, а также в личный кабинет!</p>`)
+        + `<p style="margin:18px 0 0">Квитанция об оплате готова — её можно скачать в PDF:</p><p style="margin:10px 0 0"><a href="${esc(orderLink(o))}/receipt" style="background:#ffffff;color:#0A3340;text-decoration:none;font-weight:bold;padding:11px 22px;border-radius:999px;display:inline-block;border:2px solid #0A3340">🧾 Скачать квитанцию</a></p>`, "Личный кабинет", orderLink(o)),
     started: (o, j) => toClient(o.email, `Рассылка №${j.m} по заказу №${o.num} началась`,
         (() => { const P = require("./plan.js"), cal = P.calc(Date.now(), j.total, require("./catalog.js").sameDay(o)), act = cal.act, end = cal.end;
             return `<p>Рассылка вашего резюме началась: ${j.total} адресов. Письма уходят постепенно, чтобы не попасть в спам.</p>
