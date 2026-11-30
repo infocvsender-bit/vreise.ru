@@ -408,3 +408,6 @@ body.lb-open{overflow:hidden}
 .faq details.faqall>summary:after{content:"▾";float:none;margin-left:10px;font-size:15px}.faq details.faqall[open]>summary:after{content:"▴"}
 .faq details.faqall:last-child{border-bottom:0}
 .datesd{margin-top:10px}.datesd summary{cursor:pointer;font-weight:700;color:var(--deep);list-style:none}.datesd summary::-webkit-details-marker{display:none}.datesd summary:after{content:" ▾";color:var(--teal)}.datesd[open] summary:after{content:" ▴"}.datesd p{margin-top:8px}
+/* «Вопросы» и «Блог» — заголовки и кнопки по центру (решение владельца 30.11) */
+.faq{text-align:center}.faq .faqall>div{text-align:left;max-width:820px;margin-left:auto;margin-right:auto}.faq details.faqall>summary{margin-top:6px}
+#blog .c{text-align:center}#blog .sub{margin-left:auto;margin-right:auto}#blog .bl-card{text-align:left}
