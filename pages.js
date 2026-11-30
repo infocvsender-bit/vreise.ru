@@ -130,7 +130,7 @@ function home(counts, reviews = []){
 <button class="btn line rexbtn" type="button" data-rex>👁 Как выглядит резюме</button>
 <details class="cvmore"><summary class="pc-more">Что входит в резюме</summary><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></details></div></li></ul></div>
 <div class="lb" id="rexlb" hidden role="dialog" aria-modal="true" aria-label="Пример резюме"><div class="lb-in"><button class="lb-x" type="button" aria-label="Закрыть">✕</button>
-<div class="lb-note">Пример резюме · вымышленные данные</div><div class="lb-pages"><img data-src="/static/resume-example-1.jpg" alt="Пример резюме, страница 1" width="1240" height="1754" draggable="false"><img data-src="/static/resume-example-2.jpg" alt="Пример резюме, страница 2" width="1240" height="1754" draggable="false"></div></div></div>
+<div class="lb-note">Пример резюме · вымышленные данные</div><div class="lb-pages"><img data-src="/static/resume-example-1.jpg?v=2" alt="Пример резюме, страница 1" width="1240" height="1754" draggable="false"><img data-src="/static/resume-example-2.jpg?v=2" alt="Пример резюме, страница 2" width="1240" height="1754" draggable="false"></div></div></div>
 <div class="included" id="included"><h3>Что входит в заказ?</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
 
@@ -184,7 +184,7 @@ function orderFormCv(counts){
 <p class="sub">Заполните анкету или просто прикрепите резюме — анкету мы заполним сами. По вашим данным составим резюме по международному образцу (Application Form). Поля со звёздочкой обязательны.</p>
 <form id="f" novalidate><div class="err" id="err" hidden></div>
 <input type="hidden" id="slug" value="${C.CV.slug}" data-price="${C.cvPrice()}">
-<div class="panel"><h3>Услуга</h3><p class="hint" style="margin-top:0">${esc(C.CV.title)} · <b>${rub(C.cvPrice())}</b></p><p class="hint" style="margin:8px 0 0"><a href="/static/resume-example.pdf" target="_blank" rel="noopener">👁 Посмотреть пример готового резюме</a></p></div>
+<div class="panel"><h3>Услуга</h3><p class="hint" style="margin-top:0">${esc(C.CV.title)} · <b>${rub(C.cvPrice())}</b></p><p class="hint" style="margin:8px 0 0"><a href="/static/resume-example.pdf?v=2" target="_blank" rel="noopener">👁 Посмотреть пример готового резюме</a></p></div>
 <details class="panel autofill"><summary>⚡ Не хотите заполнять вручную?</summary>
 <p class="hint" style="margin-top:10px">Прикрепите <b>один файл</b> с вашим резюме — PDF, Word (.doc, .docx) или Excel (.xls, .xlsx); подойдут также фото или скан. Мы прочитаем его и заполним анкету сами. Вам останется проверить данные и дописать то, чего в резюме нет.</p>
 <input class="in" type="file" id="autoFile" accept=".pdf,.doc,.docx,.xls,.xlsx,.odt,.txt,.rtf,.jpg,.jpeg,.png,.webp"><div class="hint" id="autoMsg" style="margin-top:8px"></div></details>
