@@ -411,3 +411,9 @@ body.lb-open{overflow:hidden}
 /* «Вопросы» и «Блог» — заголовки и кнопки по центру (решение владельца 30.11) */
 .faq{text-align:center}.faq .faqall>div{text-align:left;max-width:820px;margin-left:auto;margin-right:auto}.faq details.faqall>summary{margin-top:6px}
 #blog .c{text-align:center}#blog .sub{margin-left:auto;margin-right:auto}#blog .bl-card{text-align:left}
+/* якорные чипы в шапке → карточки услуг */
+a.chip{text-decoration:none;cursor:pointer;transition:background .15s,transform .15s}
+a.chip:not(.on):hover{background:rgba(255,255,255,.26)}a.chip:hover{transform:translateY(-1px)}
+a.chip:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pc[id^="s-"]{scroll-margin-top:90px}
+.pc[id^="s-"]:target{box-shadow:0 0 0 3px var(--gold),0 12px 30px rgba(0,0,0,.12)}

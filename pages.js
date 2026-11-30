@@ -102,7 +102,7 @@ function home(counts, reviews = []){
         mir: ["#3fc27a", "#1f9150", svg('<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>')],
         "mir-ofsor": ["#1b8aa3", "#0a3340", svg('<circle cx="12" cy="9.5" r="6.5"/><path d="M5.5 9.5h13M12 3c2 2 2 11 0 13M12 3c-2 2-2 11 0 13M3 20c2-1.5 4-1.5 6 0s4 1.5 6 0 4-1.5 6 0"/>')]
     }, topKey = C.BASES.reduce((a, b) => (n[b.key] || 0) > (n[a.key] || 0) ? b : a, C.BASES[0]).key, hasN = C.BASES.some(b => n[b.key] > 0);
-    const rows = C.BASES.map((b, i) => `<li class="pc" style="--ac:${(LOOK[b.key] || LOOK.mir)[0]};--ac2:${(LOOK[b.key] || LOOK.mir)[1]}" data-p="${b.prices.map((_, k) => C.priceOf(b, k + 1)).join(",")}" data-b="${b.key}">
+    const rows = C.BASES.map((b, i) => `<li class="pc" id="s-${b.key}" style="--ac:${(LOOK[b.key] || LOOK.mir)[0]};--ac2:${(LOOK[b.key] || LOOK.mir)[1]}" data-p="${b.prices.map((_, k) => C.priceOf(b, k + 1)).join(",")}" data-b="${b.key}">
       ${hasN && b.key === topKey ? `<span class="pc-rib">Максимум охвата</span>` : ""}
       <div class="pc-top"><span class="pc-ic">${(LOOK[b.key] || LOOK.mir)[2]}</span><h4>${esc(b.name)}</h4></div><p class="pc-note">${esc(b.note)}</p>
       ${n[b.key] > 0 ? `<div class="pc-cnt"><b>${numFmt(n[b.key])}</b><span>адресов в базе</span></div>` : `<div class="pc-cnt"></div>`}
@@ -115,7 +115,7 @@ function home(counts, reviews = []){
 <div class="facts"><div><b>${C.BASES.length} баз</b>Европа · Офшор<br>Танкеры · Мир</div><div><b>Статистика</b>и статус в личном<br>кабинете</div><div><b>от ${rub(Math.min(...C.BASES.map(b => C.priceOf(b, 1))))}</b>оплата картой<br>в рублях</div></div>
 </div><div class="photo"><img src="/static/hero.jpg" alt="Морская платформа и судно снабжения" width="1500" height="1303" fetchpriority="high">
 <div class="glass g1"><span class="ic">✉️</span><div><b>Рассылка резюме</b>крюинговым компаниям и судовладельцам по всему миру</div></div>
-<div class="glass g2"><span class="chip on">Офшор</span><span class="chip">Танкеры</span><span class="chip">Европа</span><span class="chip">Мир</span></div></div></div></header>`;
+<div class="glass g2"><a class="chip on" href="#s-ofsor">Офшор</a><a class="chip" href="#s-tanker">Танкеры</a><a class="chip" href="#s-evropa">Европа</a><a class="chip" href="#s-mir">Мир</a></div></div></div></header>`;
     const body = `<section class="sec" id="services"><div class="c">
 <div class="shead"><div class="kick">Услуги</div><h2>Рассылка резюме по базам</h2>
 <p class="sub">Выберите базу и количество рассылок. Письма уходят от вашего имени, а ответы компаний приходят на вашу почту и в личный кабинет!</p>
