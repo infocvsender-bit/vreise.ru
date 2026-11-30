@@ -321,7 +321,18 @@
         return "";
     }
     var lastSum = 0;
+    function schedNoteSync(){                                                         // «Как идёт рассылка»: текст по выбранной базе (6 ч для Офшор/Танкеры/Европа, иначе 10 ч / 2 дня)
+        var day = false;
+        if(isCv){ var ab = addBase && addBase.options[addBase.selectedIndex]; day = !!(ab && ab.value && ab.getAttribute("data-day") === "1"); }
+        else if(sel){
+            day = sel.getAttribute("data-day") === "1";
+            if(day && extra && extra.value){ var eo = extra.options[extra.selectedIndex]; day = eo.getAttribute("data-day") === "1"; }
+        }
+        [].forEach.call(document.querySelectorAll("[data-sn=day]"), function(x){ x.hidden = !day; });
+        [].forEach.call(document.querySelectorAll("[data-sn=std]"), function(x){ x.hidden = day; });
+    }
     function recalc(){
+        schedNoteSync();
         var sum = 0;
         if(isCv){
             sum = Number(sel.getAttribute("data-price")) || 0;
