@@ -88,7 +88,7 @@
         var mk = function(o){ var x = new Date(o.created_at); return String(x.getFullYear() * 100 + x.getMonth() + 1); };
         var all = d.orders.filter(function(o){ return (!tStatus || o.status === tStatus) && (!tService || (tService === "cv" ? o.kind === "cv" : o.kind === "mailing")) && (!tMonth || mk(o) === tMonth); });
         var rows = all.slice().sort(function(a, b){ return a.created_at < b.created_at ? 1 : -1; });
-        var paid = function(o){ return PAID.indexOf(o.status) >= 0 || (o.status === "cancelled" && !!o.done_at && !!o.paid_at); };  /* отмена клиентом после старта: деньги не возвращаются */
+        var paid = function(o){ return !o.hold && (PAID.indexOf(o.status) >= 0) || (o.status === "cancelled" && !!o.done_at && !!o.paid_at); };  /* отмена клиентом после старта: деньги не возвращаются */
         var sum = function(list){ return list.filter(paid).reduce(function(a, o){ return a + Number(o.price); }, 0); };
         var dim = function(o){ return Math.round(Number(o.price) * DIMA); }, sumD = function(list){ return list.filter(paid).reduce(function(a, o){ return a + dim(o); }, 0); }, sumM = function(list){ return sum(list) - sumD(list); };
         var settled = Number(d.settled) || 0, out = function(o){ return paid(o) && Number(o.num) <= settled; }, sumOut = function(list){ return sumD(list.filter(out)); }, sumDue = function(list){ return sumD(list.filter(function(o){ return !out(o); })); };
@@ -158,6 +158,7 @@
             else b.push(pill("", o.own_letter ? "📝 своё письмо" : "📝 стандартное письмо"));
         }
         if(js.length && o.total) b.push('<div class="kb-prog"><i style="width:' + pct + '%"></i></div>' + pill("", "📨 Отправлено <b>" + pct + "%</b> · " + o.sent.toLocaleString("ru-RU") + " из " + o.total.toLocaleString("ru-RU")));
+        if(o.hold) b.push(pill("bad", "⛔ Заказ заморожен"));
         if(pause) b.push(pill("warn", "⏸ Рассылка на паузе"));
         if(o.base){   /* рассылки 1-2-3 прямо в карточке: дата и время старта, статус и % */
             var n = Math.max(1, Math.min(3, Number(o.times) || 1)), L = "";
@@ -213,7 +214,7 @@
                 (o.exclude ? '<p class="mut" style="margin-top:12px">Исключить:</p><div class="pre">' + esc(o.exclude) + "</div>" : "") +
                 (o.comment ? '<p class="mut" style="margin-top:12px">Данные для резюме:</p><div class="pre">' + esc(o.comment) + "</div>" : "") +
                 '<div class="acts">' + (["new", "claimed"].indexOf(o.status) >= 0 ? '<button class="btn gold sm" id="confirm">✔ Подтвердить оплату и запустить</button>' : "") +
-                (["done", "cancelled"].indexOf(o.status) < 0 ? '<button class="btn sm red" id="cancel">Отменить заказ</button>' : "") + '<button class="btn sm line" id="delorder" style="color:#a33;border-color:#e0b3a8">🗑 Удалить заказ</button></div></div>';
+                (["done", "cancelled"].indexOf(o.status) < 0 ? (o.hold ? '<button class="btn gold sm" id="unhold">▶ Снять заморозку</button>' : '<button class="btn sm line" id="hold" style="color:#a33;border-color:#e0b3a8">⛔ Заморозить заказ</button>') : "") + (["done", "cancelled"].indexOf(o.status) < 0 ? '<button class="btn sm red" id="cancel">Отменить заказ</button>' : "") + '<button class="btn sm line" id="delorder" style="color:#a33;border-color:#e0b3a8">🗑 Удалить заказ</button></div></div>';
             if(cv && o.base && o.res_name && !o.res_ok) h += '<div class="panel" style="border:2px solid #f2b400"><h3>📄 Резюме отправлено клиенту — ждём его подтверждения</h3><p class="mut">Рассылка стартует только после того, как клиент проверит резюме в кабинете и нажмёт «Подтвердить» (и подтвердит e-mail). Нужна правка — загрузите новый файл в блоке результата: клиент получит его снова.</p><div class="acts"><button class="btn sm line" id="resskip" style="color:var(--deep);border-color:#9fb6bb">Запустить без подтверждения клиента</button></div></div>';
             if(Number(o.cover)) h += '<div class="panel" style="border:2px solid #f2b400"><h3>💌 Персональное письмо (оплачено клиентом)</h3>' + (d.def ?
                 (o.cover_ok ? '<p class="mut">✅ Клиент подтвердил письмо ' + dt(o.cover_ok) + '. Новое сохранение снова уйдёт ему на подтверждение, но на уже идущую рассылку не повлияет.</p>' : o.draft_letter ? '<p class="mut" style="color:#b9770e">Письмо отправлено клиенту — <b>ждём его подтверждения</b>, рассылка стоит. Можно поправить и отправить заново.</p>' : '<p class="mut" style="color:#b9770e">Письмо ещё не написано — <b>рассылка ждёт</b>. Отредактируйте текст ниже (подставлен стандартный), сохраните — клиент получит его на подтверждение.</p>') +
@@ -262,6 +263,13 @@
             [].forEach.call(view.querySelectorAll("[data-tn]"), function(b){ b.onclick = function(){ post("/jobs/" + b.getAttribute("data-tn") + "/time", {now: true}, "Поставить старт на ближайшее разрешённое время?"); }; });
             if($("confirm")) $("confirm").onclick = function(){ post("/orders/" + id + "/confirm", {}, "Деньги на карте? Подтвердить оплату заказа №" + o.num + " и запустить работу?"); };
             if($("delorder")) $("delorder").onclick = function(){ delOrder(id, o.num, function(){ orders(); }); };
+            if($("hold")) $("hold").onclick = function(){
+                var t = prompt("⛔ Заморозить заказ №" + o.num + ": рассылки встанут на паузу, клиент ничего не сможет изменить.\n\nЧто показать клиенту в кабинете?", "Оплата по заказу не найдена. Заказ приостановлен до выяснения. Если вы оплатили — напишите менеджеру в чате и пришлите чек.");
+                if(t === null) return; t = t.trim(); if(!t) return alert("Впишите текст для клиента");
+                var ml = confirm("Отправить этот же текст клиенту письмом на e-mail?\nОК — да, Отмена — только в кабинете.");
+                api("/orders/" + id + "/hold", {body: {text: t, mail: ml}}).then(function(){ order(id); }).catch(alertErr);
+            };
+            if($("unhold")) $("unhold").onclick = function(){ post("/orders/" + id + "/unhold", {}, "Снять заморозку? Рассылки продолжатся, клиент снова сможет менять заказ."); };
             if($("cancel")) $("cancel").onclick = function(){ post("/orders/" + id + "/cancel", {}, "Отменить заказ №" + o.num + "? Рассылки будут остановлены."); };
             if($("emok")) $("emok").onclick = function(){ post("/orders/" + id + "/email-ok", {}, "Отметить e-mail клиента подтверждённым вручную?"); };
             if($("cvgo")) $("cvgo").onclick = function(){

@@ -75,6 +75,8 @@ module.exports = async function openDb(){
     await db.query(`ALTER TABLE jobs ADD COLUMN notif_pct INTEGER NOT NULL DEFAULT 0`).catch(() => {});
     await db.query(`UPDATE orders SET title = REPLACE(title, ' «Стандарт»', '') WHERE title LIKE '%«Стандарт»%'`).catch(() => {});     // название услуги без слова «Стандарт» (решение владельца 30.11)
     try { await db.query(`ALTER TABLE orders ADD COLUMN promo_ask TEXT`); await db.query(`UPDATE orders SET promo_ask = created_at`); } catch(e){}     // промокод через 3 дня после рассылки: старым заказам не шлём
+    try { await db.query(`ALTER TABLE orders ADD COLUMN hold TEXT`); } catch(e){}      // заморозка заказа менеджером: текст для клиента, пока не снята
+    try { await db.query(`ALTER TABLE orders ADD COLUMN hold_at TEXT`); } catch(e){}
     await db.query(`ALTER TABLE orders ADD COLUMN promo TEXT`).catch(() => {});     // какой промокод применён к заказу
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина

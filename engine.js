@@ -314,7 +314,7 @@ module.exports = function engine(db){
             }
             const jobs = await q(`SELECT j.* FROM jobs j WHERE j.status IN ('wait','run') ORDER BY j.start_at`);
             for(const job of jobs){
-                const o = await one(`SELECT * FROM orders WHERE id = $1`, [job.order_id]); if(!o) continue;
+                const o = await one(`SELECT * FROM orders WHERE id = $1`, [job.order_id]); if(!o || o.hold) continue;                  // заморожен менеджером
                 if(job.status === "wait"){
                     if(Number(o.cover) && !o.cover_ok) continue;                       // ждём персональное письмо и подтверждение клиента
                     if(o.kind === "mailing" && !o.cv_b64) continue;                      // резюме не прикреплено — рассылка не начнётся, пока клиент не загрузит файл в кабинете

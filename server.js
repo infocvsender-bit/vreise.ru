@@ -195,7 +195,7 @@ let ENGINE = null;      // движок доступен и функциям в�
     const SEC = SECM.create({one, q, now, Mail, env, siteUrl: Mail.siteUrl});
     await SEC.rotate().catch(e => console.error("🔐 CRM-ключ:", e.message)); setInterval(() => SEC.rotate().catch(() => {}), 3600e3).unref();
     const byToken = async t => { const o = await one(`SELECT * FROM orders WHERE token = $1`, [clean(t, 80)]); if(!o) SEC.badToken((SEC.als.getStore() || {}).ip); return o; };
-    const ORDER_LIST = `id, num, email_ok, start_ok, token, kind, slug, title, base, times, price, status, first_name, last_name, email, phone, position, vessel, created_at, claimed_at, paid_at, done_at, cv_name, res_name, cover`;
+    const ORDER_LIST = `id, num, email_ok, start_ok, token, kind, slug, title, base, times, price, status, first_name, last_name, email, phone, position, vessel, created_at, claimed_at, paid_at, done_at, cv_name, res_name, cover, hold`;
 
     /* ---------- сайт ---------- */
     async function site(req, res, u){
@@ -492,6 +492,11 @@ let ENGINE = null;      // движок доступен и функциям в�
             const n = Number((await one(`SELECT COUNT(*) AS n FROM order_docs WHERE order_id = $1`, [o.id])).n);
             if(n){ await engine.note(o.id, `Клиент приложил файлов: ${n}`, "Клиент"); Mail.owner(`📎 К заказу №${o.num} приложено файлов: ${n}\n${Mail.siteUrl()}/crm`); }
             return json(res, 200, {ok: true});
+        }
+        /* заморозка заказа менеджером (30.11): пока она стоит, клиент ничего не меняет в заказе (только пишет менеджеру) */
+        if(req.method === "POST" && (m = p.match(/^\/api\/o\/([A-Za-z0-9_-]{10,80})\/(claim|cover-approve|resume-approve|letter|start|resume|job|job-time|exclude|reply-to)$/))){
+            const ho = await one(`SELECT hold FROM orders WHERE token = $1`, [clean(m[1], 80)]);
+            if(ho && ho.hold) return json(res, 423, {error: "Заказ приостановлен менеджером — изменения недоступны. Напишите менеджеру в чате."});
         }
         m = p.match(/^\/api\/o\/([A-Za-z0-9_-]{10,80})\/claim$/);
         if(req.method === "POST" && m){
@@ -947,6 +952,27 @@ let ENGINE = null;      // движок доступен и функциям в�
             await engine.note(o.id, (subject ? `${subject}\n` : "") + text + (attach ? `\n📎 Приложен файл: ${attach.name}` : ""), "Ответ менеджера");
             return json(res, 200, {ok: true});
         }
+        if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/(hold|unhold)$/))){          // заморозка заказа: паузы + сообщение клиенту + блок его действий
+            const o = await one(`SELECT * FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
+            const HOLD_ERR = "Заморожено менеджером";
+            if(m[2] === "hold"){
+                const b = await body(req, 6000), text = clean(b.text, 1500) || "Заказ приостановлен: мы проверяем оплату. Если вы уже оплатили — напишите менеджеру в чате.";
+                if(["done", "cancelled"].includes(o.status)) return json(res, 400, {error: "Заказ уже закрыт"});
+                await q(`UPDATE orders SET hold = $1, hold_at = $2 WHERE id = $3`, [text, now(), o.id]);
+                for(const j of await q(`SELECT * FROM jobs WHERE order_id = $1 AND status IN ('wait','run','pause')`, [o.id])){
+                    if(j.status !== "pause") await engine.jobCtl(j, "pause", who);
+                    await q(`UPDATE jobs SET last_error = $1, pause_until = NULL WHERE id = $2`, [HOLD_ERR, j.id]);
+                }
+                await engine.note(o.id, `Заказ заморожен: ${text}`, who);
+                let mailed = false;
+                if(b.mail){ try { await Mail.T.reply(o, text, `Заказ №${o.num}: приостановлен`, null); mailed = true; } catch(e){} }
+                return json(res, 200, {ok: true, mailed});
+            }
+            await q(`UPDATE orders SET hold = NULL, hold_at = NULL WHERE id = $1`, [o.id]);
+            for(const j of await q(`SELECT * FROM jobs WHERE order_id = $1 AND status = 'pause' AND last_error = $2`, [o.id, HOLD_ERR])) await engine.jobCtl(j, "resume", who);
+            await engine.note(o.id, "Заморозка снята — заказ снова работает", who);
+            return json(res, 200, {ok: true});
+        }
         if(req.method === "POST" && (m = p.match(/^\/jobs\/([\w-]+)\/(pause|resume|stop|retry)$/))){
             const j = await one(`SELECT * FROM jobs WHERE id = $1`, [m[1]]); if(!j) return json(res, 404, {error: "нет задания"});
             await engine.jobCtl(j, m[2], who); return json(res, 200, {ok: true});
@@ -1201,7 +1227,7 @@ let ENGINE = null;      // движок доступен и функциям в�
                 const rest = u.pathname.slice("/api/hook".length);
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
-                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
+                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|hold|unhold|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
                 if(req.method === "GET" && /^\/jobs\/[\w-]+$/.test(rest)){ const j = await one(`SELECT id, order_id, m, status FROM jobs WHERE id = $1`, [rest.slice(6)]); return j ? json(res, 200, j) : json(res, 404, {error: "нет задания"}); }
                 const u2 = new URL(u); u2.pathname = "/crm/api" + rest; u2.viaBot = true;
                 return await crmApi(req, res, u2);
