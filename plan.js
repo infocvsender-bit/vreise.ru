@@ -19,27 +19,28 @@ const fmtMsk = ms => new Date(ms).toLocaleString("ru-RU", {timeZone: "Europe/Mos
 /* Базы «Россия», «Европа + Россия + СНГ», «Офшор», «Танкеры» (catalog.sameDay): вся рассылка идёт не быстрее 6 часов (вместо 10) — при старте до 12:00 МСК уходит в тот же день;
    пауза между письмами не меньше SAMEDAY_GAP_SEC (по умолчанию 3 с). При более позднем старте часть уходит до 18:00, остаток — на следующий рабочий день. */
 const SAME_MIN_H = 6, sameGapMs = () => Math.max(2, Number(process.env.SAMEDAY_GAP_SEC) || 3) * 1000;
-/* Потолок (решение владельца 30.11): рассылка растягивается не больше чем на MAX_SEND_DAYS (по умолчанию 2) рабочих дня — день старта + следующий рабочий.
-   capMs = сколько времени «окна» 06:00–18:00 МСК есть от старта до конца этого срока (старт в 06:00 → 24 ч, в полдень → 18 ч). Для больших баз пауза сжимается, чтобы уложиться. */
-const maxDays = () => Math.max(1, Math.floor(Number(process.env.MAX_SEND_DAYS) || 2));
+/* Правило длительности (решение владельца 30.11, уточнено голосом): рассылка идёт в окне 06:00–18:00 МСК и занимает максимум 2 рабочих дня.
+   • Старт в 06:00 (допуск 10 мин) — вся рассылка за один день, до 18:00 (даже большая база: «Мир» ≈ 6,7 с между письмами).
+   • Старт позже — письма делятся поровну на два рабочих дня: половина от старта до 18:00, вторая половина на следующий рабочий день с 06:00
+     (то же время отправки, что в первый день; пауза одна и та же).
+   • Если база небольшая и естественно укладывается быстрее (минимум 10 ч / 6 ч для sameDay-баз, пауза SEND_GAP_SEC), берём естественное время.
+   • Не быстрее SEND_MIN_GAP_SEC (по умолчанию 4 с) между письмами — защита от спама. */
+const minGapMs = () => Math.max(1, Number(process.env.SEND_MIN_GAP_SEC) || 4) * 1000;
 function capMs(startMs){
-    let t = startMs, tot = 0, used = 0;
-    for(let i = 0; i < 60 && used < maxDays(); i++){
+    let t = startMs;
+    for(let i = 0; i < 30; i++){
         const d = new Date(t + MSK), dow = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes() / 60, day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - MSK;
-        if(dow >= 1 && dow <= 5 && h >= 6 && h < 18){ tot += day0 + 18 * 3600e3 - t; used++; t = day0 + DAY + 6 * 3600e3; }
-        else t = (dow >= 1 && dow <= 5 && h < 6) ? day0 + 6 * 3600e3 : day0 + DAY + 6 * 3600e3;
+        if(dow >= 1 && dow <= 5 && h >= 6 && h < 18) { const w1 = day0 + 18 * 3600e3 - t; return h < 6 + 10 / 60 ? w1 : 2 * w1; }   // старт в 06:00 → один день; иначе два равных дня
+        t = (dow >= 1 && dow <= 5 && h < 6) ? day0 + 6 * 3600e3 : day0 + DAY + 6 * 3600e3;
     }
-    return tot;
+    return 12 * 3600e3;
 }
 function calc(startMs, total, sameDay){
     const n = Math.max(1, Number(total) || 1);
-    let act = sameDay ? Math.max(SAME_MIN_H * 3600e3, n * sameGapMs()) : activeMs(n);
-    act = Math.min(act, Math.max(capMs(startMs), (sameDay ? SAME_MIN_H : 10) * 3600e3));
+    const natural = sameDay ? Math.max(SAME_MIN_H * 3600e3, n * sameGapMs()) : activeMs(n);
+    const act = Math.max(Math.min(natural, capMs(startMs)), n * minGapMs());
     return {act, end: plannedEnd(startMs, act)};
 }
-/* пауза между письмами: не меньше (мин. время рассылки / число адресов) и не больше обычной, но так, чтобы уложиться в потолок */
-function gapFor(startMs, total, sameDay){
-    const n = Math.max(1, Number(total) || 1), minAct = (sameDay ? SAME_MIN_H : 10) * 3600e3, base = sameDay ? sameGapMs() : gapMs();
-    return Math.max(minAct / n, Math.min(base, Math.max(capMs(startMs), minAct) / n));
-}
+/* пауза между письмами = время отправки / число адресов */
+const gapFor = (startMs, total, sameDay) => calc(startMs, total, sameDay).act / Math.max(1, Number(total) || 1);
 module.exports = {activeMs, plannedEnd, hoursText, fmtMsk, calc, capMs, gapFor, sameGapMs, SAME_MIN_H};
