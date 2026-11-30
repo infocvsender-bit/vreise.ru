@@ -373,3 +373,18 @@ details.setd .setb{padding:0 14px 14px}details.setd .setb>.panel{margin:12px 0 0
 .cvmore{text-align:center}.cvmore ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:9px;text-align:left;font-size:14.5px;line-height:1.4}
 .cvmore li{display:flex;gap:10px;align-items:flex-start}.cvmore li:before{content:"✓";flex:none;margin:1px 0 0;width:20px;height:20px;border-radius:50%;background:#DDF3EE;color:#17806d;font-size:12px;display:grid;place-items:center}
 @media(max-width:760px){.cvc-in{grid-template-columns:1fr;gap:18px}.cvc .rex{order:2}}
+
+/* карточка резюме: без большой картинки — «Как выглядит резюме» открывает просмотр с водяным знаком */
+.cvc{max-width:480px}.cvc .cvc-in{display:block}
+.btn.line.rexbtn{width:100%;text-align:center;cursor:pointer;background:#fff;color:var(--deep);border:1.5px solid #9fb6bb}.btn.line.rexbtn:hover{border-color:var(--teal);background:#F3F7F8}
+.lb{position:fixed;inset:0;z-index:300;background:rgba(7,34,43,.82);display:flex;align-items:flex-start;justify-content:center;overflow-y:auto;padding:28px 14px;-webkit-overflow-scrolling:touch}
+.lb[hidden]{display:none}
+.lb-in{position:relative;width:100%;max-width:860px;background:#fff;border-radius:16px;padding:46px 14px 14px;box-shadow:0 30px 80px rgba(0,0,0,.45)}
+.lb-x{position:absolute;top:8px;right:10px;width:36px;height:36px;border-radius:50%;border:0;background:#EAF3F4;color:var(--deep);font-size:18px;cursor:pointer;line-height:1}
+.lb-note{position:absolute;top:0;left:0;right:56px;height:46px;display:flex;align-items:center;padding-left:18px;font-size:13.5px;font-weight:700;color:var(--muted)}
+.lb-pages{display:grid;gap:12px;position:relative}
+.lb-pages img{display:block;width:100%;height:auto;border:1px solid var(--line);border-radius:6px;pointer-events:none;-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.lb-pages:after{content:"";position:absolute;inset:0}
+body.lb-open{overflow:hidden}
+@media print{.lb{display:none!important}}
+@media(max-width:760px){.lb{padding:12px 8px}.lb-in{padding:44px 8px 8px}}

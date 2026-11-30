@@ -121,15 +121,17 @@ function home(counts, reviews = []){
 <p class="sub">Выберите базу и количество рассылок. Письма уходят от вашего имени, а ответы компаний приходят на вашу почту и в личный кабинет!</p>
 <ul class="perks"><li><span>✉️</span>Письма от вашего имени</li><li><span>📬</span>Ответы — на почту и в кабинет</li><li><span>🕐</span>Рассылка по будням, 06:00–18:00 МСК</li></ul></div>
 <div class="board" id="board"><ul class="pcs">${rows}</ul></div>
-<div class="pc cvc" id="resume" style="--ac:#f0c24a;--ac2:#c98b12"><div class="cvc-in"><div class="cvc-l">
+<div class="pc cvc" id="resume" style="--ac:#f0c24a;--ac2:#c98b12"><div class="cvc-l">
 <div class="pc-top"><span class="pc-ic">${svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')}</span><h4>Составление резюме «Стандарт»</h4></div>
 <p class="pc-note">Составим резюме с нуля в международном формате (Application Form) по вашим данным и документам: оформим морской стаж, документы и сертификаты.</p>
 <div class="pc-cnt"><b>6 часов</b><span>до готовности после оплаты</span></div>
 <div class="pc-foot"><div class="pc-pr"><div class="pc-price">${rub(C.cvPrice())}</div><small>Word и PDF · одна бесплатная правка</small></div>
 <a class="btn gold" href="/order?s=${C.CV.slug}">Заказать резюме</a>
+<button class="btn line rexbtn" type="button" data-rex>👁 Как выглядит резюме</button>
 <details class="cvmore"><summary class="pc-more">Что входит в резюме</summary><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></details></div></div>
-<a class="rex" href="/static/resume-example.pdf" target="_blank" rel="noopener"><img src="/static/resume-example.jpg" alt="Пример резюме «Стандарт»" width="420" loading="lazy"><span>Пример резюме «Стандарт» — нажмите, чтобы открыть целиком</span></a>
-</div></div>
+</div>
+<div class="lb" id="rexlb" hidden role="dialog" aria-modal="true" aria-label="Пример резюме «Стандарт»"><div class="lb-in"><button class="lb-x" type="button" aria-label="Закрыть">✕</button>
+<div class="lb-note">Пример резюме «Стандарт» · вымышленные данные</div><div class="lb-pages"><img data-src="/static/resume-example-1.jpg" alt="Пример резюме «Стандарт», страница 1" width="1240" height="1754" draggable="false"><img data-src="/static/resume-example-2.jpg" alt="Пример резюме «Стандарт», страница 2" width="1240" height="1754" draggable="false"></div></div></div>
 <div class="included" id="included"><h3>Что входит в заказ?</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
 

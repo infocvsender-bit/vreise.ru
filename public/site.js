@@ -36,3 +36,14 @@
     ["mouseleave", "touchend", "focusout"].forEach(function(e){ car.addEventListener(e, function(){ hold = false; }, {passive: true}); });
     if(cards.length > 1 && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) setInterval(function(){ if(!hold && !document.hidden) go(1); }, 5000);
 })();
+
+/* пример резюме с водяным знаком: открывается по кнопке, копировать и сохранять картинку не даём (знак вшит в сами файлы) */
+(function(){
+    var lb = document.getElementById("rexlb"); if(!lb) return;
+    function open(){ [].forEach.call(lb.querySelectorAll("img[data-src]"), function(i){ i.src = i.getAttribute("data-src"); i.removeAttribute("data-src"); }); lb.hidden = false; document.body.classList.add("lb-open"); lb.scrollTop = 0; }
+    function close(){ lb.hidden = true; document.body.classList.remove("lb-open"); }
+    [].forEach.call(document.querySelectorAll("[data-rex]"), function(b){ b.addEventListener("click", open); });
+    lb.addEventListener("click", function(e){ if(e.target === lb || (e.target.classList && e.target.classList.contains("lb-x"))) close(); });
+    document.addEventListener("keydown", function(e){ if(e.key === "Escape" && !lb.hidden) close(); });
+    ["contextmenu", "dragstart", "copy"].forEach(function(t){ lb.addEventListener(t, function(e){ e.preventDefault(); }); });
+})();
