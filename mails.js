@@ -39,8 +39,8 @@ const strip = h => String(h).replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\
 async function toClient(to, title, body, btn, url, attach, strict){
     return send(to, title, layout(title, body, btn, url), strip(body) + (url ? `\n\n${btn}: ${url}` : ""), attach, strict);
 }
-async function send(to, subject, html, text, attach, strict){
-    try { await M.sendSystem(to, subject, text || strip(html), html, undefined, attach); return true; }
+async function send(to, subject, html, text, attach, strict, replyTo){
+    try { await M.sendSystem(to, subject, text || strip(html), html, replyTo, attach); return true; }
     catch(e){ console.error("✉️ письмо не ушло:", to, e.message); if(strict) throw e; return false; }
 }
 
@@ -112,10 +112,10 @@ async function toBot(text, id){
     try { const r = await fetch(url, {method: "POST", headers: {"Content-Type": "application/json", "x-hook-key": key}, body: JSON.stringify({text: String(text).slice(0, 3500), id: id || ""}), signal: AbortSignal.timeout(15000)}); if(!r.ok) console.error("admin-hook:", r.status); }
     catch(e){ console.error("admin-hook:", e.message); }
 }
-async function owner(text, id, withEmail = false){        // решение владельца 26.11: всё — только в админ-бот; на почту — одна заявка (новый заказ, withEmail = true)
+async function owner(text, id, withEmail = false, html = "", replyTo = undefined, subject = ""){        // решение владельца 26.11: всё — только в админ-бот; на почту — одна заявка (новый заказ, withEmail = true)
     toBot(text, id);
-    const subj = text.split("\n")[0].slice(0, 120);
-    if(withEmail && env("OWNER_EMAIL")) await send(env("OWNER_EMAIL"), subj, `<pre style="font:14px/1.5 Arial,sans-serif;white-space:pre-wrap">${esc(text)}</pre>`, text).catch(() => {});
+    const subj = subject || text.split("\n")[0].slice(0, 120);
+    if(withEmail && env("OWNER_EMAIL")) await send(env("OWNER_EMAIL"), subj, html || `<pre style="font:14px/1.5 Arial,sans-serif;white-space:pre-wrap">${esc(text)}</pre>`, text, undefined, false, replyTo).catch(() => {});
     console.log("🔔", text.replace(/\n/g, " | "));
 }
 

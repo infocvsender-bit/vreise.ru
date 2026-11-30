@@ -64,6 +64,33 @@ function cvDetails(b, first, last){
 }
 
 /* полное уведомление владельцу о новом заказе (письмо на OWNER_EMAIL + копия в админ-бот) */
+
+/* письмо владельцу о заявке / об оплате — как на CV-Sender: таблицы «Заказ», «Персональные данные», «Профессиональные», «Детали отправки», «Оплата» */
+function ownerOrderHtml(o, head, payRows){
+    const J = (s, def) => { try { return JSON.parse(s || "null") || def; } catch(e){ return def; } };
+    const sch = J(o.schedule, []), e = Mail.esc;
+    const fdt = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String(s)); return m ? `${m[3]}.${m[2]} ${m[4]}` : String(s); };
+    const tbl = rows => `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 6px">${rows.filter(r => r && r[1] !== undefined && r[1] !== "").map(r => `<tr><td style="background:#eef3f4;color:#5b727a;padding:10px 12px;width:38%;border-bottom:2px solid #fff;font-size:14px" valign="top">${e(r[0])}</td><td style="background:#f6f9fa;padding:10px 12px;border-bottom:2px solid #fff;font-size:14px" valign="top">${r[2] ? r[1] : e(r[1])}</td></tr>`).join("")}</table>`;
+    const h = t => `<h3 style="margin:22px 0 8px;font-size:17px;color:#0A3340">${e(t)}</h3>`;
+    const cnt = C.estCount(o), L = o.base ? engine.letterFor(o) : null;
+    let H = `<h2 style="margin:0 0 4px;font-size:22px;color:#0A3340">${e(head)}</h2>`;
+    H += h("Заказ") + tbl([["Услуга", o.title], ["Номер заказа", "№" + o.num], ["Сумма", Mail.rub(o.price)], ["Дата заказа", (o.created_at ? new Date(o.created_at).toLocaleString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) + " (МСК)" : "")]]);
+    H += h("Персональные данные") + tbl([["Имя", o.first_name], ["Фамилия", o.last_name], ["Email", `<a href="mailto:${e(o.email)}" style="color:#1a6fd1">${e(o.email)}</a>`, 1], ["Телефон", o.phone]]);
+    H += h("Профессиональные данные") + tbl([["Должность", o.position], ["Предпочитаемый вид судов", o.vessel]]);
+    if(o.base){
+        H += h("Детали отправки") + tbl([["Базы", [C.baseName(o.base), o.extra_base ? C.baseName(o.extra_base) : ""].filter(Boolean).join(" + ") + (cnt ? ` — ${String(cnt).replace(/\B(?=(\d{3})+(?!\d))/g, " ")} адресов` : "")],
+            ...sch.map((x, i) => ["Дата отправки " + (i + 1), fdt(x) + " (МСК)"]), ["Тема письма", L.subject], ["Исключить компании", (o.exclude || "").replace(/\s*\n+\s*/g, ", ")]]);
+        H += h(Number(o.cover) ? "Письмо: персональное (заказано — пишем в CRM)" : o.letter ? "Письмо клиента" : "Шаблон письма для рассылки (клиент не указал своё — стандартное)")
+            + (Number(o.cover) ? "" : `<div style="background:#f6f9fa;border:1px solid #e3ebee;border-radius:10px;padding:14px;white-space:pre-wrap;font-size:14px;line-height:1.5">${e(L.text)}</div>`);
+    }
+    if(o.cv_name) H += h(o.kind === "cv" ? "Старое резюме" : "Резюме") + `<p style="margin:0;font-size:14px">📎 ${e(o.cv_name)} (${Math.max(1, Math.round((o.cv_b64 || "").length * 0.75 / 1024))} КБ) — скачать в CRM</p>`;
+    else if(o.kind === "mailing") H += h("Резюме") + `<p style="margin:0;font-size:14px;color:#a35b00">Резюме не приложено</p>`;
+    H += h("Оплата") + tbl(payRows);
+    H += `<p style="margin:22px 0 6px"><a href="${e(Mail.siteUrl())}/crm" style="background:#F2B705;color:#1b1500;text-decoration:none;font-weight:bold;padding:13px 24px;border-radius:999px;display:inline-block">Открыть CRM</a></p>
+<p style="margin:14px 0 0;font-size:13px;color:#5b727a">«Ответить» на это письмо — ответ уйдёт моряку на <a href="mailto:${e(o.email)}" style="color:#1a6fd1">${e(o.email)}</a>.</p>`;
+    return `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#eef3f4;font-family:Arial,Helvetica,sans-serif;color:#10262c"><table width="100%" cellpadding="0" cellspacing="0" style="padding:18px 10px"><tr><td align="center"><table width="620" cellpadding="0" cellspacing="0" style="max-width:620px;width:100%;background:#fff;border-radius:14px"><tr><td style="padding:24px 26px">${H}</td></tr></table></td></tr></table></body></html>`;
+}
+const payBanks = () => [["PAY_BANK", "PAY_CARD"], ["PAY_BANK_2", "PAY_CARD_2"]].map(([b, c], i) => ({name: env(b) || ("Карта " + (i + 1)), has: !!env(c)})).filter(x => x.has);
 function ownerOrderText(o){
     const J = (s, def) => { try { return JSON.parse(s || "null") || def; } catch(e){ return def; } };
     const d = J(o.details, {}), sch = J(o.schedule, []), digits = String(o.phone || "").replace(/\D/g, "");
@@ -94,7 +121,7 @@ function ownerOrderText(o){
         if(o.comment) L.push("", "💬 О себе и опыте:", o.comment);
     }
     if(o.letter) L.push("", "✉️ Текст письма клиента:", o.letter);
-    L.push("", "💳 Оплата: картой, ждём перевод и «Я оплатил(а)»", `🔗 CRM: ${Mail.siteUrl()}/crm`);
+    L.push("", `💳 Оплата: картой в рублях${o.pay_bank ? " — " + o.pay_bank : " — банк (" + payBanks().map(x => x.name).join(" / ") + ") клиент выберет на странице оплаты, при «Я оплатил(а)» пришлём"}`, `🔗 CRM: ${Mail.siteUrl()}/crm`);
     return L.join("\n");
 }
 
@@ -382,7 +409,7 @@ function parseBase(text, defaultBase){
             }
             if(!o) return json(res, 500, {error: "Не удалось создать заказ, попробуйте ещё раз"});
             Mail.T.confirm(o).catch(() => {});
-            Mail.owner(ownerOrderText(o), o.id, true);                 // единственное уведомление, которое идёт и на почту
+            Mail.owner(ownerOrderText(o), o.id, true, ownerOrderHtml(o, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты (" + payBanks().map(x => x.name).join(" / ") + ") — при «Я оплатил(а)» пришлём"], ["К оплате", Mail.rub(o.price)], ["Статус", "ожидает оплаты"]]), o.email, `Заявка №${o.num} — ${o.title} — ${[o.first_name, o.last_name].filter(Boolean).join(" ")}`);                 // единственное уведомление, которое идёт и на почту
             ordersToday().then(n => { if(n === ordersLimit()) Mail.toBot(`🚦 Дневной лимит заказов достигнут (${n}). До полуночи по Москве новые заказы не принимаются.`, "limit"); }).catch(() => {});
             return json(res, 200, {url: "/payment_in_rub?o=" + o.token, id: o.id, token: o.token});
         }
@@ -414,10 +441,12 @@ function parseBase(text, defaultBase){
             if(limited("claim:" + ipOf(req), 20, 3600e3)) return json(res, 429, {error: "Слишком много запросов"});
             const o = await byToken(m[1]); if(!o) return json(res, 404, {error: "Заказ не найден"});
             if(o.status !== "new") return json(res, 200, {ok: true});
-            await q(`UPDATE orders SET status = 'claimed', claimed_at = $1 WHERE id = $2 AND status = 'new'`, [now(), o.id]);
-            await engine.note(o.id, "Клиент нажал «Я оплатил(а)»", "Клиент");
+            const cb = await body(req, 2000).catch(() => ({})), banks = payBanks(), bank = (banks[Number(cb && cb.bank)] || banks[0] || {}).name || "";
+            await q(`UPDATE orders SET status = 'claimed', claimed_at = $1, pay_bank = $2 WHERE id = $3 AND status = 'new'`, [now(), bank, o.id]);
+            await engine.note(o.id, "Клиент нажал «Я оплатил(а)»" + (bank ? ` — оплата на ${bank}` : ""), "Клиент");
             if(o.email) Mail.T.claimed(o).catch(() => {});
-            Mail.owner(`💳 Клиент сообщил об оплате\nЗаказ №${o.num} · ${Mail.rub(o.price)}\n${o.first_name || ""} ${o.last_name || ""} · ${o.email}\nПроверьте карту и подтвердите в CRM: ${Mail.siteUrl()}/crm`, o.id);
+            { const o2 = {...o, pay_bank: bank}; Mail.owner(`💳 Клиент сообщил об оплате${bank ? " — " + bank : ""}\nЗаказ №${o.num} · ${Mail.rub(o.price)}\n${o.first_name || ""} ${o.last_name || ""} · ${o.email}\nПроверьте карту (${bank || "банк не указан"}) и подтвердите в CRM: ${Mail.siteUrl()}/crm`, o.id, true,
+                ownerOrderHtml(o2, "💳 Клиент сообщил об оплате", [["Способ оплаты", "💳 Картой в рублях"], ["Банк (куда перевёл)", `<b style="font-size:16px">${Mail.esc(bank || "не указан")}</b>`, 1], ["К оплате", Mail.rub(o.price)], ["Статус", "клиент нажал «Я оплатил(а)» — проверьте поступление"]]), o.email, `Оплата №${o.num} — ${bank || "банк не указан"} — ${Mail.rub(o.price)} — ${[o.first_name, o.last_name].filter(Boolean).join(" ")}`); }
             return json(res, 200, {ok: true, noCv: o.kind === "mailing" && !o.cv_b64});
         }
         m = p.match(/^\/api\/o\/([A-Za-z0-9_-]{10,80})\/resend$/);
@@ -981,7 +1010,7 @@ function parseBase(text, defaultBase){
                 confirm: () => Mail.T.confirm(ord), paid: () => Mail.T.paid(ord), started: () => Mail.T.started(ord, job), finished: () => Mail.T.finished(ord, job),
                 reply: () => Mail.T.reply(ord, "Здравствуйте! Это пример ответа менеджера по вашему заказу.", "", null), newReplies: () => Mail.T.newReplies(ord, 2),
                 coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord),
-                owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, t.split("\n")[0].slice(0, 120), `<pre style="font:14px/1.5 Arial,sans-serif;white-space:pre-wrap">${Mail.esc(t)}</pre>`, t); }};
+                owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, `Заявка №${ord.num} — ${ord.title}`, ownerOrderHtml(ord, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты"], ["К оплате", Mail.rub(ord.price)], ["Статус", "ожидает оплаты"]]), t, undefined, false, ord.email); }};
             if(!map[name]) return json(res, 400, {error: "Неизвестное письмо"});
             const okSend = await map[name]();
             if(okSend === false) return json(res, 500, {error: "Письмо не ушло — проверьте системную почту (Серверы и настройки → Тест системной почты)"});
