@@ -426,6 +426,7 @@ module.exports = function engine(db){
         for(const b of await q(`SELECT * FROM boxes WHERE order_id = $1 AND deleted_at IS NULL`, [o.id])) try { await deleteBox(b); } catch(e){ errs.push(`${b.email}: ${e.message}`); }
         for(const b of await q(`SELECT id FROM boxes WHERE order_id = $1`, [o.id])) await q(`DELETE FROM imap_state WHERE box_id = $1`, [b.id]);
         await q(`DELETE FROM queue WHERE job_id IN (SELECT id FROM jobs WHERE order_id = $1)`, [o.id]);
+        await q(`UPDATE promo SET used_at = NULL, used_order_id = NULL WHERE used_order_id = $1`, [o.id]).catch(() => {});      // промокод, применённый к удаляемому (неоплаченному) заказу, снова можно использовать
         for(const t of ["jobs", "boxes", "replies", "reply_fwd", "notes", "order_docs", "ai_resumes", "reviews"]) await q(`DELETE FROM ${t} WHERE order_id = $1`, [o.id]);
         await q(`DELETE FROM orders WHERE id = $1`, [o.id]);
         console.log(`🗑 Заказ №${o.num} удалён (${who})`);
@@ -455,7 +456,26 @@ module.exports = function engine(db){
             await note(o.id, "Клиенту отправлена просьба оставить отзыв (через 3 дня после выполнения)", "Система");
         }
     }
-    const start = () => { if(!timer) timer = setInterval(() => { tick().catch(() => {}); if(Date.now() - reviewAt > 600e3){ reviewAt = Date.now(); askReviews().catch(() => {}); expireUnpaid().catch(e => console.error("expire:", e.message)); } if(Date.now() - replyAt > REPLY_MS()){ replyAt = Date.now(); pollReplies().catch(() => {}); pollInbox().catch(() => {}); } }, 5000); };
+    /* персональный промокод: через 3 дня после завершения рассылки клиенту уходит письмо с кодом (−PROMO_PCT% на любую услугу, только на его e-mail, один раз) */
+    const PROMO_PCT = () => Math.min(90, Math.max(1, Number(env("PROMO_PCT")) || 10));
+    const PROMO_CH = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+    const newPromoCode = () => "VR-" + Array.from(crypto.randomBytes(6), b => PROMO_CH[b % PROMO_CH.length]).join("");
+    async function sendPromos(){
+        const cut = new Date(Date.now() - REVIEW_DAYS * DAY).toISOString();
+        const rows = await q(`SELECT * FROM orders WHERE kind = 'mailing' AND status = 'done' AND done_at IS NOT NULL AND done_at <= $1 AND promo_ask IS NULL ORDER BY done_at LIMIT 20`, [cut]);
+        for(const o of rows){
+            await q(`UPDATE orders SET promo_ask = $1 WHERE id = $2`, [now(), o.id]);            // сначала отмечаем — повторов не будет
+            if(!o.email_ok) continue;
+            const sent = (await q(`SELECT sent FROM jobs WHERE order_id = $1`, [o.id])).some(j => Number(j.sent) > 0);
+            if(!sent) continue;                                                                   // рассылка не состоялась (отмена до старта) — промокод не дарим
+            let code = null;
+            for(let k = 0; k < 5 && !code; k++){ const c = newPromoCode(); try { await q(`INSERT INTO promo(code, email, order_id, pct, created_at) VALUES($1,$2,$3,$4,$5)`, [c, String(o.email).toLowerCase(), o.id, PROMO_PCT(), now()]); code = c; } catch(err){ if(!/unique|duplicate/i.test(err.message)) throw err; } }
+            if(!code) continue;
+            Mail.T.promo(o, code, PROMO_PCT()).catch(() => {});
+            await note(o.id, `Клиенту отправлен промокод ${code} (−${PROMO_PCT()}%, только на его e-mail, через 3 дня после рассылки)`, "Система");
+        }
+    }
+    const start = () => { if(!timer) timer = setInterval(() => { tick().catch(() => {}); if(Date.now() - reviewAt > 600e3){ reviewAt = Date.now(); askReviews().catch(() => {}); sendPromos().catch(err => console.error("promo:", err.message)); expireUnpaid().catch(e => console.error("expire:", e.message)); } if(Date.now() - replyAt > REPLY_MS()){ replyAt = Date.now(); pollReplies().catch(() => {}); pollInbox().catch(() => {}); } }, 5000); };
 
     /* клиент поменял список исключений: убираем подходящие адреса из ещё не отправленной очереди уже идущих рассылок */
     async function applyExclude(o){
@@ -571,5 +591,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {askReviews, sendPromos, PROMO_PCT, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };

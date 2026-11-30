@@ -321,7 +321,31 @@
         }
         return "";
     }
-    var lastSum = 0;
+    var lastSum = 0, promoPct = 0;
+    /* промокод: проверяем на сервере вместе с e-mail из формы; скидка видна в «К оплате», при оформлении сервер проверит ещё раз */
+    (function(){
+        var pi = $("promo"), pb = $("promoGo"), pm = $("promoMsg"), em = $("email"); if(!pi || !pb) return;
+        var dflt = pm.textContent;
+        function reset(){ if(promoPct){ promoPct = 0; pm.textContent = "E-mail изменился — нажмите «Применить» ещё раз."; pm.style.color = ""; if(typeof recalc === "function") recalc(); } }
+        function apply(){
+            var code = pi.value.trim(); if(!code){ pm.textContent = dflt; pm.style.color = ""; return; }
+            pb.disabled = true; pm.textContent = "Проверяем…"; pm.style.color = "";
+            fetch("/api/promo", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({code: code, email: em ? em.value : ""})})
+                .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
+                .then(function(x){
+                    pb.disabled = false;
+                    if(!x.ok){ promoPct = 0; pm.textContent = x.j.error || "Не удалось проверить промокод"; pm.style.color = "#b3261e"; }
+                    else { promoPct = x.j.pct; pi.value = x.j.code; pm.textContent = "✅ Промокод применён: скидка " + x.j.pct + "% — сумма «К оплате» пересчитана."; pm.style.color = "#17806d"; }
+                    if(typeof recalc === "function") recalc();
+                }).catch(function(){ pb.disabled = false; pm.textContent = "Нет связи, попробуйте ещё раз"; pm.style.color = "#b3261e"; });
+        }
+        pb.addEventListener("click", apply);
+        pi.addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); apply(); } });
+        pi.addEventListener("input", function(){ if(promoPct){ promoPct = 0; pm.textContent = dflt; pm.style.color = ""; if(typeof recalc === "function") recalc(); } });
+        if(em) em.addEventListener("input", reset);
+        var qp = /[?&]promo=([^&]+)/.exec(location.search);
+        if(qp){ pi.value = decodeURIComponent(qp[1]).toUpperCase(); document.getElementById("promoBox").open = true; pm.textContent = "Введите ваш e-mail (тот, на который пришёл промокод) и нажмите «Применить»."; }
+    })();
     function schedNoteSync(){                                                         // «Как идёт рассылка»: текст по выбранной базе (6 ч для Офшор/Танкеры/Европа, иначе 10 ч / 2 дня)
         var day = false;
         if(isCv){ var ab = addBase && addBase.options[addBase.selectedIndex]; day = !!(ab && ab.value && ab.getAttribute("data-day") === "1"); }
@@ -355,14 +379,14 @@
             }
         }
         lastSum = sum;
-        if(total) total.textContent = fmt(sum);
+        if(total) total.textContent = fmt(promoPct ? Math.round(sum * (100 - promoPct) / 100) : sum);
         if(schedBox){ var cur = schedBox.querySelectorAll("[data-sd]").length; if(cur !== mailCount() || !cur && mailCount()) renderSched(); }
     }
     /* предложение персонального сопроводительного письма — после нажатия «Оформить заказ» */
     function askCover(cb){
         var m = $("coverModal"); if(!m) return cb(false);
         var price = Number(m.getAttribute("data-price")) || 0, std = $("coverStd");
-        $("coverTotal").textContent = fmt(lastSum + price);
+        $("coverTotal").textContent = fmt(promoPct ? Math.round((lastSum + price) * (100 - promoPct) / 100) : lastSum + price);
         var mail = !isCv || !!(addBase && addBase.value), okh = $("coverOk");
         if(std) std.hidden = !mail; if(okh) okh.hidden = !mail; $("coverNo").textContent = mail ? "Нет, стандартное письмо" : "Нет, спасибо";
         var prev = document.activeElement;
@@ -515,7 +539,7 @@
         go.disabled = true; go.textContent = "Отправляем…";
         (file ? readFile(file) : Promise.resolve(null)).then(function(fl){
             var body = {slug: val("slug"), first: val("first"), last: val("last"), email: val("email"), phone: val("phone"), position: positionValue(), vessel: val("vessel"),
-                letter: val("letter"), exclude: val("exclude"), comment: val("comment"), hp: val("hp"), agree: $("agree").checked, file: fl, cover: cover ? 1 : 0};
+                letter: val("letter"), exclude: val("exclude"), comment: val("comment"), hp: val("hp"), promo: val("promo"), agree: $("agree").checked, file: fl, cover: cover ? 1 : 0};
             if(extra && extra.value) body.extra = extra.value;
             if(mailCount()) body.schedule = schedVals.slice(0, mailCount()).map(function(v){ return v.d + "T" + v.t; });
             if(isCv){

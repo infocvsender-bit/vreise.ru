@@ -178,6 +178,7 @@ const coverModal = () => `<div class="modal" id="coverModal" data-price="${C.cov
 <div class="macts"><button type="button" class="btn gold" id="coverYes">Да, добавить за ${rub(C.coverPrice())}</button><button type="button" class="btn line" id="coverNo">Нет, без письма</button></div>
 <button type="button" class="mback" id="coverBack">← Вернуться к форме</button></div></div>`;
 
+const promoPanel = () => `<details class="panel promo" id="promoBox"><summary>🎟 Есть промокод?</summary><div class="promo-row"><input class="in" id="promo" type="text" maxlength="30" autocomplete="off" autocapitalize="characters" placeholder="VR-XXXXXX"><button class="btn line sm" type="button" id="promoGo" style="color:var(--deep);border-color:#9fb6bb">Применить</button></div><p class="hint" id="promoMsg" style="margin:8px 0 0">Промокод персональный: действует только на e-mail, на который он выдан.</p></details>`;
 function orderFormCv(counts){
     const r = (id, label, extra = "", req = true) => `<label class="f">${label}${req ? ' <i class="rq">*</i>' : ""}<input class="in" id="${id}" ${extra}></label>`;
     const body = `<div class="page"><h1>Заказ резюме</h1>
@@ -222,6 +223,7 @@ ${r("nokName", "Имя Фамилия")}${r("nokRel", "Кем приходитс
 <p class="hint" style="margin-top:0">Разошлём готовое резюме в крюинговые компании со скидкой ${C.discPct()}%. Рассылка стартует сама, как только резюме будет готово и вы подтвердите e-mail.</p>
 <label class="f">База и количество рассылок<select class="in" id="addBase"><option value="" data-p="0">Не нужна</option>${C.BASES.map(b => `<optgroup label="${esc(b.name)}${(counts && counts.byBase && counts.byBase[b.key] > 0) ? " · " + addrCount(counts.byBase[b.key]) : ""}">${[1, 2, 3].map(n => `<option value="${b.key}:${n}" data-day="${b.day ? 1 : 0}" data-p="${C.addonPrice(C.priceOf(b, n))}">${C.TIMES[n - 1]} — ${numFmt(C.priceOf(b, n))} ₽ → ${numFmt(C.addonPrice(C.priceOf(b, n)))} ₽</option>`).join("")}</optgroup>`).join("")}</select></label>
 <div id="addMore" hidden style="margin-top:14px"><div class="lbl" style="font-weight:700;color:var(--deep);margin-bottom:8px">📅 Дата и время рассылки</div><div id="sched"></div><div class="hint" style="margin:8px 0 14px">${schedNote(false)}</div><label class="f">Исключить компании<small> — по желанию, по одному в строке. Можно указать название компании, но лучше домен — так точнее: например, <b>@marlownavigation.com</b></small><textarea class="in" id="exclude" style="min-height:80px" placeholder="@marlownavigation.com"></textarea></label></div></div>
+${promoPanel()}
 <div class="panel"><label class="check"><input type="checkbox" id="agree" required><span>Я принимаю условия <a href="/offer" target="_blank">публичной оферты</a> и согласен(на) на обработку персональных данных согласно <a href="/policy" target="_blank">политике конфиденциальности</a>.</span></label></div>
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(C.cvPrice())}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;
@@ -275,6 +277,7 @@ ${cv ? `<div class="panel"><h3>Данные для резюме</h3>
 <div style="margin-top:16px"><label class="f">Сопроводительное письмо<small> — по желанию</small><textarea class="in" id="letter" placeholder="Если оставить пустым, отправим стандартное письмо"></textarea></label></div>
 <div style="margin-top:16px"><label class="f">Исключить компании<small> — по желанию, по одному в строке. Можно указать название компании, но лучше домен — так точнее: например, <b>@marlownavigation.com</b></small><textarea class="in" id="exclude" style="min-height:80px" placeholder="@marlownavigation.com"></textarea></label></div></div>`}
 ${extraPanel}
+${promoPanel()}
 <div class="panel"><label class="check"><input type="checkbox" id="agree" required><span>Я принимаю условия <a href="/offer" target="_blank">публичной оферты</a> и согласен(на) на обработку персональных данных согласно <a href="/policy" target="_blank">политике конфиденциальности</a>.</span></label></div>
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(cv ? C.cvPrice() : sv.price)}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;

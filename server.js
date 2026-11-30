@@ -72,7 +72,7 @@ function ownerOrderHtml(o, head, payRows){
     const fdt = s => { const m = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}:\d{2})/.exec(String(s)); return m ? `${m[3]}.${m[2]} ${m[4]}` : String(s); };
     const tbl = rows => `<table width="100%" cellpadding="0" cellspacing="0" style="border-collapse:collapse;margin:0 0 6px">${rows.filter(r => r && r[1] !== undefined && r[1] !== "").map(r => `<tr><td style="background:#eef3f4;color:#5b727a;padding:10px 12px;width:38%;border-bottom:2px solid #fff;font-size:14px" valign="top">${e(r[0])}</td><td style="background:#f6f9fa;padding:10px 12px;border-bottom:2px solid #fff;font-size:14px" valign="top">${r[2] ? r[1] : e(r[1])}</td></tr>`).join("")}</table>`;
     const h = t => `<h3 style="margin:22px 0 8px;font-size:17px;color:#0A3340">${e(t)}</h3>`;
-    const cnt = C.estCount(o), L = o.base ? engine.letterFor(o) : null;
+    const cnt = C.estCount(o), L = o.base && ENGINE ? ENGINE.letterFor(o) : null;
     let H = `<h2 style="margin:0 0 4px;font-size:22px;color:#0A3340">${e(head)}</h2>`;
     H += h("Заказ") + tbl([["Услуга", o.title], ["Номер заказа", "№" + o.num], ["Сумма", Mail.rub(o.price)], ["Дата заказа", (o.created_at ? new Date(o.created_at).toLocaleString("ru-RU", {timeZone: "Europe/Moscow", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"}) + " (МСК)" : "")]]);
     H += h("Персональные данные") + tbl([["Имя", o.first_name], ["Фамилия", o.last_name], ["Email", `<a href="mailto:${e(o.email)}" style="color:#1a6fd1">${e(o.email)}</a>`, 1], ["Телефон", o.phone]]);
@@ -172,8 +172,9 @@ function parseBase(text, defaultBase){
 }
 
 /* ---------- запуск ---------- */
+let ENGINE = null;      // движок доступен и функциям вне основного замыкания (ownerOrderHtml)
 (async () => {
-    const db = await openDb(), engine = makeEngine(db), q = (s, p) => db.query(s, p), one = (s, p) => db.one(s, p);
+    const db = await openDb(), engine = ENGINE = makeEngine(db), q = (s, p) => db.query(s, p), one = (s, p) => db.one(s, p);
     Mail.setLog({
         async add({to, title, btn, url}){
             if(String(url || "").includes("demo-token")) return null;                       // тестовые письма из CRM не пишем
@@ -372,6 +373,16 @@ function parseBase(text, defaultBase){
             console.log("🧾 автозаполнение анкеты:", Object.values(f).filter(v => Array.isArray(v) ? v.length : v).length, "полей");
             return json(res, 200, {fields: f});
         }
+        /* промокод: проверка кода для e-mail из формы (применяется при оформлении заказа в /api/order) */
+        const promoCheck = async (codeRaw, emailRaw) => {
+            const code = String(codeRaw || "").trim().toUpperCase().replace(/\s+/g, ""), email = String(emailRaw || "").trim().toLowerCase();
+            if(!code) return {error: "Введите промокод"};
+            if(!EMAIL.test(email)) return {error: "Сначала укажите ваш e-mail — промокод действует только на e-mail, на который он выдан"};
+            const r = await one(`SELECT * FROM promo WHERE code = $1`, [code]);
+            if(!r || r.email !== email) return {error: "Промокод не подходит для этого e-mail. Укажите тот e-mail, на который пришёл промокод"};
+            if(r.used_at) return {error: "Этот промокод уже использован"};
+            return {code, pct: Number(r.pct) || 10};
+        };
         if(req.method === "POST" && p === "/api/order"){
             const ip = ipOf(req);
             if(limited("order:" + ip, 6, 3600e3)) return json(res, 429, {error: "Слишком много заказов с вашего адреса. Попробуйте позже или напишите нам в чате на сайте."});
@@ -425,6 +436,13 @@ function parseBase(text, defaultBase){
             }
             const cover = b.cover ? 1 : 0;
             if(cover){ price += C.coverPrice(); title += " + персональное сопроводительное письмо"; }
+            let promoCode = null;
+            if(clean(b.promo, 40)){                                               // промокод: скидка на всю сумму заказа, только на e-mail, на который выдан; один раз
+                const pr = await promoCheck(b.promo, email); if(pr.error) return json(res, 400, {error: pr.error});
+                const stamp = now(); await q(`UPDATE promo SET used_at = $1 WHERE code = $2 AND used_at IS NULL`, [stamp, pr.code]);
+                if((await one(`SELECT used_at FROM promo WHERE code = $1`, [pr.code])).used_at !== stamp) return json(res, 400, {error: "Этот промокод уже использован"});
+                promoCode = pr.code; price = Math.round(price * (100 - pr.pct) / 100); title += ` (промокод −${pr.pct}%)`;
+            }
             const id = uuid(), token = crypto.randomBytes(18).toString("base64url");
             let o;
             for(let k = 0; k < 5 && !o; k++){
@@ -439,11 +457,17 @@ function parseBase(text, defaultBase){
                     await q(`DELETE FROM meta WHERE key = 'last_num'`).catch(() => {}); await q(`INSERT INTO meta(key, value) VALUES('last_num', $1)`, [String(num)]).catch(() => {});
                 } catch(e){ if(!/unique|duplicate/i.test(e.message)) throw e; }
             }
-            if(!o) return json(res, 500, {error: "Не удалось создать заказ, попробуйте ещё раз"});
+            if(!o){ if(promoCode) await q(`UPDATE promo SET used_at = NULL WHERE code = $1`, [promoCode]).catch(() => {}); return json(res, 500, {error: "Не удалось создать заказ, попробуйте ещё раз"}); }
+            if(promoCode){ await q(`UPDATE orders SET promo = $1 WHERE id = $2`, [promoCode, o.id]); await q(`UPDATE promo SET used_order_id = $1 WHERE code = $2`, [o.id, promoCode]); o.promo = promoCode; await engine.note(o.id, `Применён промокод ${promoCode}`, "Клиент").catch(() => {}); }
             Mail.T.confirm(o).catch(() => {});
             Mail.owner(ownerOrderText(o), o.id, true, ownerOrderHtml(o, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты (" + payBanks().map(x => x.name).join(" / ") + ") — при «Я оплатил(а)» пришлём"], ["К оплате", Mail.rub(o.price)], ["Статус", "ожидает оплаты"]]), o.email, `Заявка №${o.num} — ${o.title} — ${[o.first_name, o.last_name].filter(Boolean).join(" ")}`);                 // единственное уведомление, которое идёт и на почту
             ordersToday().then(n => { if(n === ordersLimit()) Mail.toBot(`🚦 Дневной лимит заказов достигнут (${n}). До полуночи по Москве новые заказы не принимаются.`, "limit"); }).catch(() => {});
             return json(res, 200, {url: "/payment_in_rub?o=" + o.token, id: o.id, token: o.token});
+        }
+        if(req.method === "POST" && p === "/api/promo"){
+            if(limited("promo:" + ipOf(req), 20, 3600e3)) return json(res, 429, {error: "Слишком много попыток. Попробуйте позже"});
+            const b = await body(req, 2000), r = await promoCheck(b.code, b.email);
+            return r.error ? json(res, 400, {error: r.error}) : json(res, 200, {ok: true, pct: r.pct, code: r.code});
         }
         let m = p.match(/^\/api\/order\/([\w-]{10,60})\/doc$/);
         if(req.method === "POST" && m){
@@ -1073,7 +1097,7 @@ function parseBase(text, defaultBase){
             const map = {
                 confirm: () => Mail.T.confirm(ord), paid: () => Mail.T.paid(ord), started: () => Mail.T.started(ord, job), finished: () => Mail.T.finished(ord, job),
                 reply: () => Mail.T.reply(ord, "Здравствуйте! Это пример ответа менеджера по вашему заказу.", "", null), newReplies: () => Mail.T.newReplies(ord, 2),
-                coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord),
+                coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord), promo: () => Mail.T.promo(ord, "VR-DEMO23", engine.PROMO_PCT()),
                 owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, `Заявка №${ord.num} — ${ord.title}`, ownerOrderHtml(ord, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты"], ["К оплате", Mail.rub(ord.price)], ["Статус", "ожидает оплаты"]]), t, undefined, false, ord.email); },
                 claimed: () => Mail.T.claimed(ord),
                 postponed: () => Mail.T.postponed(ord, {m: 1}, new Date(Date.now() + 2 * 864e5).toISOString(), "", false),
@@ -1179,7 +1203,7 @@ function parseBase(text, defaultBase){
             if(req.method !== "GET" && req.method !== "HEAD") return send(res, 405, "method not allowed", "text/plain");
             return await site(req, res, u);
         } catch(e){
-            console.error("http:", req.method, req.url, e.message);
+            console.error("http:", req.method, req.url, e.stack);
             if(!res.headersSent) json(res, e.status || 500, {error: e.status ? e.message : "Ошибка сервера"}); else res.end();
         }
     }));

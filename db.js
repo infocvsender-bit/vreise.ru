@@ -46,6 +46,7 @@ module.exports = async function openDb(){
         `CREATE TABLE IF NOT EXISTS names(name_key TEXT NOT NULL, local TEXT NOT NULL, at TEXT NOT NULL)`,
         `CREATE TABLE IF NOT EXISTS order_docs(id TEXT PRIMARY KEY, order_id TEXT NOT NULL, name TEXT NOT NULL, size INTEGER NOT NULL DEFAULT 0, b64 TEXT NOT NULL, added_at TEXT NOT NULL)`,
         `CREATE INDEX IF NOT EXISTS idx_docs_order ON order_docs(order_id)`,
+        `CREATE TABLE IF NOT EXISTS promo(code TEXT PRIMARY KEY, email TEXT NOT NULL, order_id TEXT, pct INTEGER NOT NULL, created_at TEXT NOT NULL, used_at TEXT, used_order_id TEXT)`,
         `CREATE TABLE IF NOT EXISTS reviews(id TEXT PRIMARY KEY, order_id TEXT NOT NULL, name TEXT NOT NULL, position TEXT, stars INTEGER NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'new', created_at TEXT NOT NULL, decided_at TEXT)`,
         `CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_order ON reviews(order_id)`,
         `CREATE TABLE IF NOT EXISTS ai_resumes(order_id TEXT PRIMARY KEY, status TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, data TEXT, feedbacks TEXT, error TEXT, started_at TEXT, updated_at TEXT)`,
@@ -73,6 +74,8 @@ module.exports = async function openDb(){
     try { await db.query(`ALTER TABLE orders ADD COLUMN replies_ntf TEXT`); await db.query(`UPDATE orders SET replies_ntf = created_at WHERE (SELECT COUNT(*) FROM replies r WHERE r.order_id = orders.id AND r.kind IN ('reply', 'auto')) >= 10`); } catch(e){}
     await db.query(`ALTER TABLE jobs ADD COLUMN notif_pct INTEGER NOT NULL DEFAULT 0`).catch(() => {});
     await db.query(`UPDATE orders SET title = REPLACE(title, ' «Стандарт»', '') WHERE title LIKE '%«Стандарт»%'`).catch(() => {});     // название услуги без слова «Стандарт» (решение владельца 30.11)
+    try { await db.query(`ALTER TABLE orders ADD COLUMN promo_ask TEXT`); await db.query(`UPDATE orders SET promo_ask = created_at`); } catch(e){}     // промокод через 3 дня после рассылки: старым заказам не шлём
+    await db.query(`ALTER TABLE orders ADD COLUMN promo TEXT`).catch(() => {});     // какой промокод применён к заказу
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина
     return db;
