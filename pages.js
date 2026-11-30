@@ -327,9 +327,7 @@ ${payBlock}
             done: j.finished_at ? `Завершена ${fmtMsk(j.finished_at)} МСК.` : "Рассылка завершена.", stop: "Рассылка отменена."}[j.status] || "";
         const mskVal = new Date(Date.parse(j.start_at) + MSKMS).toISOString().slice(0, 16);
         const btns = [];
-        if(["wait", "run"].includes(j.status)) btns.push(`<button class="btn sm jbtn jline" data-j="${esc(j.id)}" data-a="pause" type="button">⏸ Пауза</button>`);
-        if(j.status === "pause" && !j.last_error) btns.push(`<button class="btn gold sm jbtn" data-j="${esc(j.id)}" data-a="resume" type="button">▶ Продолжить</button>`);
-        if(notStarted) btns.push(`<button class="btn sm jline jtime" data-j="${esc(j.id)}" type="button">🕒 Изменить время</button>`);
+        /* 30.11: «Пауза/Продолжить» и «Изменить время» из карточки убраны — пауза есть в «Настройках рассылки» ниже; здесь только отмена */
         if(active) btns.push(`<button class="btn sm jbtn jred" data-j="${esc(j.id)}" data-a="cancel" type="button">✖ Отменить рассылку</button>`);
         return `<div class="jc2"><div class="jh"><b>Рассылка №${j.m}</b><span class="jst ${j.status}">${badge}</span></div>
 ${j.moved_at && j.moved_to && ["wait", "pause"].includes(j.status) ? `<div class="movd">📅 <b>Рассылка перенесена</b> — новая дата ${j.started_at ? "продолжения" : "старта"}: <b>${fmtShort(Date.parse(j.moved_to))} МСК</b>${j.moved_note ? `<br><span>Причина: ${esc(j.moved_note)}</span>` : ""}<br><span>Делать ничего не нужно — рассылка стартует сама. Не подходит дата — напишите менеджеру в чате.</span></div>` : ""}
@@ -341,8 +339,7 @@ ${active ? `<span class="hint">Старт: ${fmtShort(startMs)} МСК · пла
 ${(!["run", "done"].includes(j.status) || btns.length) ? `<details class="cvd jdt"><summary>${["run", "done"].includes(j.status) ? "⚙️ Управление рассылкой" : "📊 Ход рассылки и управление"}</summary>${["run", "done"].includes(j.status) ? "" : `<div class="bigp"><div class="bgn">${pct}<small>%</small></div><div class="bgr"><div class="bar"><i style="width:${pct}%"></i></div>
 <div>${j.status === "done" ? `✅ Резюме отправлено в <b>${sentN.toLocaleString("ru-RU")}</b> ${sentN % 10 === 1 && sentN % 100 !== 11 ? "компанию" : "компаний"}` : total ? `Отправлено: <b>${sentN}</b> из ${total.toLocaleString("ru-RU")} адресов` : j.status === "stop" ? "Рассылка не была запущена" : "Отправлено: <b>0</b> · адреса подберём перед стартом"}</div>
 ${active ? `<span class="hint">Старт: ${fmtShort(startMs)} МСК · плановое окончание: ${fmtShort(endMs)} МСК</span>` : ""}</div></div>`}${btns.length ? `<div class="ja">${btns.join("")}<span class="hint jmsg"></span></div>` : ""}
-${notStarted ? `<div class="jtf" hidden data-j="${esc(j.id)}"><label class="f">Новое время старта <small>— ${Number(o.cover) ? "время старта назначил менеджер: его можно только перенести на более позднее, раньше нельзя. " : ""}по Москве, с 06:00 до 18:00, не раньше чем через час; на сегодня — только до 12:00 (старт не позже 15:00); между рассылками — минимум один день</small><input class="in jtv" type="datetime-local" value="${mskVal}"${Number(o.cover) ? ` min="${mskVal}"` : ""} step="60"></label>
-<div class="ja"><button class="btn gold sm jtsave" type="button">Сохранить время</button><button class="btn sm jline jtcancel" type="button">Отмена</button><span class="hint jtmsg"></span></div></div>` : ""}</details>` : ""}</div>`; }).join("")}</div>` : "";
+</details>` : ""}</div>`; }).join("")}</div>` : "";
     /* куда не отправлять / адрес для ответов */
     const exList = String(o.exclude || "").split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
     const started = jobs.some(j => j.started_at);
