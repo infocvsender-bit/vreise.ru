@@ -1042,7 +1042,13 @@ function parseBase(text, defaultBase){
                 confirm: () => Mail.T.confirm(ord), paid: () => Mail.T.paid(ord), started: () => Mail.T.started(ord, job), finished: () => Mail.T.finished(ord, job),
                 reply: () => Mail.T.reply(ord, "Здравствуйте! Это пример ответа менеджера по вашему заказу.", "", null), newReplies: () => Mail.T.newReplies(ord, 2),
                 coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord),
-                owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, `Заявка №${ord.num} — ${ord.title}`, ownerOrderHtml(ord, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты"], ["К оплате", Mail.rub(ord.price)], ["Статус", "ожидает оплаты"]]), t, undefined, false, ord.email); }};
+                owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, `Заявка №${ord.num} — ${ord.title}`, ownerOrderHtml(ord, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты"], ["К оплате", Mail.rub(ord.price)], ["Статус", "ожидает оплаты"]]), t, undefined, false, ord.email); },
+                claimed: () => Mail.T.claimed(ord),
+                postponed: () => Mail.T.postponed(ord, {m: 1}, new Date(Date.now() + 2 * 864e5).toISOString(), "", false),
+                postponed_run: () => Mail.T.postponed(ord, {m: 1}, new Date(Date.now() + 2 * 864e5).toISOString(), "", true),
+                free: () => Mail.T.free(to, `Заказ №${ord.num} — сообщение от менеджера`, "Здравствуйте!\n\nЭто пример свободного письма менеджера по вашему заказу.\n\nС уважением,\nVreise.ru", null),
+                owner_claimed: () => Mail.send(to, `Оплата №${ord.num} — Тинькофф — ${Mail.rub(ord.price)} — ${[ord.first_name, ord.last_name].filter(Boolean).join(" ")}`, ownerOrderHtml({...ord, pay_bank: "Тинькофф"}, "💳 Клиент сообщил об оплате", [["Способ оплаты", "💳 Картой в рублях"], ["Банк (куда перевёл)", `<b style="font-size:16px">Тинькофф</b>`, 1], ["К оплате", Mail.rub(ord.price)], ["Статус", "клиент нажал «Я оплатил(а)» — проверьте поступление"]]), undefined, undefined, false, ord.email),
+                company_letter: async () => { const att = (ord.cv_b64 || ord.res_b64) ? await engine.cvAttach(ord) : null; return Mail.send(to, "[ТЕСТ] " + L.subject, null, L.text, att, false, ord.reply_to || ord.email); }};
             if(!map[name]) return json(res, 400, {error: "Неизвестное письмо"});
             const okSend = await map[name]();
             if(okSend === false) return json(res, 500, {error: "Письмо не ушло — проверьте системную почту (Серверы и настройки → Тест системной почты)"});

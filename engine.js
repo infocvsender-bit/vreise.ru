@@ -571,5 +571,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };
