@@ -19,9 +19,27 @@ const fmtMsk = ms => new Date(ms).toLocaleString("ru-RU", {timeZone: "Europe/Mos
 /* Базы «Россия», «Европа + Россия + СНГ», «Офшор», «Танкеры» (catalog.sameDay): вся рассылка идёт не быстрее 6 часов (вместо 10) — при старте до 12:00 МСК уходит в тот же день;
    пауза между письмами не меньше SAMEDAY_GAP_SEC (по умолчанию 3 с). При более позднем старте часть уходит до 18:00, остаток — на следующий рабочий день. */
 const SAME_MIN_H = 6, sameGapMs = () => Math.max(2, Number(process.env.SAMEDAY_GAP_SEC) || 3) * 1000;
+/* Потолок (решение владельца 30.11): рассылка растягивается не больше чем на MAX_SEND_DAYS (по умолчанию 2) рабочих дня — день старта + следующий рабочий.
+   capMs = сколько времени «окна» 06:00–18:00 МСК есть от старта до конца этого срока (старт в 06:00 → 24 ч, в полдень → 18 ч). Для больших баз пауза сжимается, чтобы уложиться. */
+const maxDays = () => Math.max(1, Math.floor(Number(process.env.MAX_SEND_DAYS) || 2));
+function capMs(startMs){
+    let t = startMs, tot = 0, used = 0;
+    for(let i = 0; i < 60 && used < maxDays(); i++){
+        const d = new Date(t + MSK), dow = d.getUTCDay(), h = d.getUTCHours() + d.getUTCMinutes() / 60, day0 = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - MSK;
+        if(dow >= 1 && dow <= 5 && h >= 6 && h < 18){ tot += day0 + 18 * 3600e3 - t; used++; t = day0 + DAY + 6 * 3600e3; }
+        else t = (dow >= 1 && dow <= 5 && h < 6) ? day0 + 6 * 3600e3 : day0 + DAY + 6 * 3600e3;
+    }
+    return tot;
+}
 function calc(startMs, total, sameDay){
     const n = Math.max(1, Number(total) || 1);
-    const act = sameDay ? Math.max(SAME_MIN_H * 3600e3, n * sameGapMs()) : activeMs(n);
+    let act = sameDay ? Math.max(SAME_MIN_H * 3600e3, n * sameGapMs()) : activeMs(n);
+    act = Math.min(act, Math.max(capMs(startMs), (sameDay ? SAME_MIN_H : 10) * 3600e3));
     return {act, end: plannedEnd(startMs, act)};
 }
-module.exports = {activeMs, plannedEnd, hoursText, fmtMsk, calc, sameGapMs, SAME_MIN_H};
+/* пауза между письмами: не меньше (мин. время рассылки / число адресов) и не больше обычной, но так, чтобы уложиться в потолок */
+function gapFor(startMs, total, sameDay){
+    const n = Math.max(1, Number(total) || 1), minAct = (sameDay ? SAME_MIN_H : 10) * 3600e3, base = sameDay ? sameGapMs() : gapMs();
+    return Math.max(minAct / n, Math.min(base, Math.max(capMs(startMs), minAct) / n));
+}
+module.exports = {activeMs, plannedEnd, hoursText, fmtMsk, calc, capMs, gapFor, sameGapMs, SAME_MIN_H};

@@ -320,13 +320,13 @@ module.exports = function engine(db){
                 }
                 if(!isTest(o) && !inWindow(Date.now())) continue;                              // вне окна 06:00–18:00 МСК и в выходные не отправляем
                 let batch = 1, keepLast = 0;
-                if(!isTest(o) && require("./catalog.js").sameDay(o)){            // «Россия» / «Европа + Россия + СНГ» / «Офшор» / «Танкеры»: вся рассылка не быстрее 6 часов (вместо 10) — при старте до 12:00 уходит в тот же день
-                    const g = Math.max(PLAN.sameGapMs(), PLAN.SAME_MIN_H * 3600e3 / Math.max(1, Number(job.total) || 1)), last = lastSend.get(job.id) || 0, since = Date.now() - last;
+                if(isTest(o)){ if(Date.now() - (lastSend.get(job.id) || 0) < GAP()) continue; }
+                else {                                                                         // темп: не быстрее 10 ч (6 ч для «sameDay»-баз), но не дольше 2 рабочих дней (plan.gapFor)
+                    const g = PLAN.gapFor(Date.parse(job.started_at || job.start_at) || Date.now(), job.total, require("./catalog.js").sameDay(o)), last = lastSend.get(job.id) || 0, since = Date.now() - last;
                     if(since < g) continue;
                     batch = Math.min(4, Math.floor(since / g));                           // тик раз в 5 с: при паузе меньше 5 с за тик уходит несколько писем; остаток времени переносится
                     keepLast = last && since < 5 * g ? last + batch * g : Date.now();
-                } else
-                if(Date.now() - (lastSend.get(job.id) || 0) < (isTest(o) ? GAP() : Math.max(GAP(), MIN_HOURS * 3600e3 / Math.max(1, Number(job.total) || 1)))) continue;   // темп: вся рассылка не быстрее 10 часов
+                }
                 lastSend.set(job.id, keepLast || Date.now());
                 let more = await sendOne(job, o);
                 for(let bi = 1; bi < batch && more; bi++) more = await sendOne(job, o);
