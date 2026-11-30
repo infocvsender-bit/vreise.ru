@@ -355,7 +355,7 @@ ${payBlock}
         const mskVal = new Date(Date.parse(j.start_at) + MSKMS).toISOString().slice(0, 16);
         const btns = [];
         /* 30.11: «Пауза/Продолжить» и «Изменить время» из карточки убраны — пауза есть в «Настройках рассылки» ниже; здесь только отмена */
-        if(active) btns.push(`<button class="btn sm jbtn jred" data-j="${esc(j.id)}" data-a="cancel" type="button">✖ Отменить рассылку</button>`);
+        if(active) btns.push(`<button class="btn sm jbtn jred" data-j="${esc(j.id)}" data-a="cancel" data-sent="${Number(j.sent) || 0}" type="button">✖ Отменить рассылку</button>`);
         return `<div class="jc2"><div class="jh"><b>Рассылка №${j.m}</b><span class="jst ${j.status}">${badge}</span></div>
 ${j.moved_at && j.moved_to && ["wait", "pause"].includes(j.status) ? `<div class="movd">📅 <b>Рассылка перенесена</b> — новая дата ${j.started_at ? "продолжения" : "старта"}: <b>${fmtShort(Date.parse(j.moved_to))} МСК</b>${j.moved_note ? `<br><span>Причина: ${esc(j.moved_note)}</span>` : ""}<br><span>Делать ничего не нужно — рассылка стартует сама. Не подходит дата — напишите менеджеру в чате.</span></div>` : ""}
 ${active && j.status !== "pause" ? `<div class="chips"><span>🕒 ${fmtShort(startMs)} – ${fmtShort(endMs)} МСК</span><span class="dk">${Math.round(act / 3600e3)} ч</span></div>` : ""}
