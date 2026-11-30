@@ -328,7 +328,10 @@ ${payBlock}
     const JST = {wait: "Запланирована", run: "Идёт", pause: "На паузе", done: "Завершена", stop: "Отменена"};
     const progress = mail && jobs.length ? `<div class="panel"><h3>Рассылка</h3>${jobs.map(j => {
         const sentN = Number(j.sent), failN = Number(j.failed), total = Number(j.total || 0), pct = total ? Math.round((sentN + failN) / total * 100) : 0, left = Math.max(0, total - sentN - failN);
-        const startMs = Date.parse(j.started_at || j.start_at), cal = PL.calc(startMs, total || C.estCount(o) || 1, C.sameDay(o)), act = cal.act, endMs = cal.end, late = j.status === "wait" && Date.parse(j.start_at) < Date.now();
+        const startMs = Date.parse(j.started_at || j.start_at), late = j.status === "wait" && Date.parse(j.start_at) < Date.now(), nAll = total || C.estCount(o) || 1;
+        /* окончание — реальное, как считает сервер: ещё не начатая — от фактического старта (если время уже прошло — от «сейчас»); идущая — от «сейчас» по числу оставшихся писем и текущей паузе (с учётом окна 06:00–18:00 и выходных) */
+        const effStart = j.started_at ? startMs : Math.max(startMs, Date.now()), cal = PL.calc(effStart, nAll, C.sameDay(o)), act = cal.act;
+        const endMs = ["run", "pause"].includes(j.status) && total ? PL.plannedEnd(Math.max(Date.now(), startMs), left * PL.gapFor(startMs, nAll, C.sameDay(o))) : cal.end;
         const notStarted = !j.started_at && ["wait", "pause"].includes(j.status), active = ["wait", "run", "pause"].includes(j.status);
         const why = j.status === "wait" ? (noCv ? "Рассылка не начнётся, пока вы не прикрепите резюме (блок «Прикрепите ваше резюме» ниже на странице)." : !o.email_ok ? "Рассылка не начнётся, пока вы не подтвердите e-mail — нажмите кнопку в письме, которое мы отправили на " + o.email + "." : resPending ? "Рассылка начнётся после того, как вы проверите и подтвердите готовое резюме (блок выше)." : Number(o.cover) && !o.cover_ok ? "Рассылка начнётся после подтверждения персонального письма." : pay ? "Рассылка начнётся после подтверждения оплаты." : "Всё готово — рассылка стартует сама в запланированное время (будни с 06:00 до 18:00 МСК). Нажимать ничего не нужно.") : "";
         const badge = j.status === "wait" && why ? "⏳ Ждёт подтверждения" : j.status === "wait" ? `🕒 Запланирована на ${fmtShort(Date.parse(j.start_at))}` : JST[j.status] || j.status;
