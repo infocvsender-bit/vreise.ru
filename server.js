@@ -767,14 +767,19 @@ let ENGINE = null;      // движок доступен и функциям в�
             await q(`UPDATE ai_resumes SET data = NULL, feedbacks = '[]' WHERE order_id = $1 AND status <> 'run'`, [m[1]]);
             return json(res, 200, {ok: true});
         }
-        if((m = p.match(/^\/orders\/([\w-]+)\/ai-resume(\.docx)?$/))){                       // резюме от ИИ: сборка по файлам клиента и пересборка по его правкам
-            const id = m[1], dl = !!m[2], keyOn = !!String(process.env.ASSISTANT_API_KEY || "").trim();
+        if((m = p.match(/^\/orders\/([\w-]+)\/ai-resume(\.docx|\.pdf)?$/))){                       // резюме от ИИ: сборка по файлам клиента и пересборка по его правкам
+            const id = m[1], dl = !!m[2], asPdf = m[2] === ".pdf", keyOn = !!String(process.env.ASSISTANT_API_KEY || "").trim();
             const cur = await one(`SELECT * FROM ai_resumes WHERE order_id = $1`, [id]);
             const J = (t, d) => { try { return JSON.parse(t) || d; } catch(e){ return d; } };
             if(req.method === "GET"){
                 if(dl){
                     const o = await one(`SELECT first_name, last_name FROM orders WHERE id = $1`, [id]); if(!o || !cur || !cur.data) return json(res, 404, {error: "Резюме ещё не собрано"});
-                    const nm = `CV_${o.last_name}_${o.first_name}.docx`.replace(/[^\w.-]+/g, "_");
+                    const nm = `CV_${o.last_name}_${o.first_name}.${asPdf ? "pdf" : "docx"}`.replace(/[^\w.-]+/g, "_");
+                    if(asPdf){
+                        const dx = Resume.docx(J(cur.data, {})), pdf = await engine.toPdf(dx, "cv.docx");
+                        if(!pdf) return json(res, 500, {error: "Не удалось сделать PDF (LibreOffice). Скачайте Word."});
+                        return send(res, 200, pdf, "application/pdf", {"Content-Disposition": `attachment; filename="${nm}"`, "Cache-Control": "no-store"});
+                    }
                     return send(res, 200, Resume.docx(J(cur.data, {})), "application/vnd.openxmlformats-officedocument.wordprocessingml.document", {"Content-Disposition": `attachment; filename="${nm}"`, "Cache-Control": "no-store"});
                 }
                 const msgs = await q(`SELECT at, text FROM notes WHERE order_id = $1 AND author = 'Сообщение клиента' ORDER BY at DESC LIMIT 8`, [id]);
@@ -1195,7 +1200,7 @@ let ENGINE = null;      // движок доступен и функциям в�
                 const rest = u.pathname.slice("/api/hook".length);
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
-                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
+                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
                 if(req.method === "GET" && /^\/jobs\/[\w-]+$/.test(rest)){ const j = await one(`SELECT id, order_id, m, status FROM jobs WHERE id = $1`, [rest.slice(6)]); return j ? json(res, 200, j) : json(res, 404, {error: "нет задания"}); }
                 const u2 = new URL(u); u2.pathname = "/crm/api" + rest; u2.viaBot = true;
                 return await crmApi(req, res, u2);
