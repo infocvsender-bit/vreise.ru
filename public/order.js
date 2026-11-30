@@ -428,7 +428,7 @@
         dIn.value = ""; renderDocs(); if(bad.length) fail(bad.join("; "));
     });
 
-    /* автозаполнение анкеты по прикреплённому резюме (резюме «Стандарт» и рассылка) */
+    /* автозаполнение анкеты по прикреплённому резюме (резюме и рассылка) */
     function setVal(id, v){ var el = $(id); if(!el || v == null || String(v) === "") return 0; if(el.value && !el.classList.contains("auto")) return 0; el.value = String(v); el.classList.add("auto"); el.classList.remove("need"); return 1; }
     function fillForm(F){
         var n = 0;

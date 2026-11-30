@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Водяной знак (логотип + Vreise.ru) на пример резюме «Стандарт».
+"""Водяной знак (логотип + Vreise.ru) на пример резюме.
 Использование: python3 tools/watermark-example.py <tile.png> <pages_dir>
   tile.png — плитка водяного знака (логотип + «Vreise.ru») на прозрачном фоне;
   pages_dir — страницы исходного PDF (p-1.jpg, p-2.jpg …, pdftoppm -r 150 -jpeg tools/resume-example-src.pdf <pages_dir>/p).

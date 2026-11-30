@@ -1,4 +1,4 @@
-/* Резюме «Стандарт» Vreise.ru — Word (.docx), английский Seafarer CV.
+/* Резюме Vreise.ru — Word (.docx), английский Seafarer CV.
    Макет: белая шапка с логотипом, слева бирюзовая колонка (фото, контакты, данные), справа — стаж и документы.
    build(D, photo) → Buffer. D пусто → чистый бланк. photo = {buf, ext: "jpeg"|"png"} (3,5×4,5 см).
    Запуск для образцов: node tools/resume-standard.js <папка>  (создаст blank и demo). */

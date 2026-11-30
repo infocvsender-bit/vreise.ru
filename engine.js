@@ -310,7 +310,7 @@ module.exports = function engine(db){
                     if(Number(o.cover) && !o.cover_ok) continue;                       // ждём персональное письмо и подтверждение клиента
                     if(o.kind === "mailing" && !o.cv_b64) continue;                      // резюме не прикреплено — рассылка не начнётся, пока клиент не загрузит файл в кабинете
                     /* 30.11: кнопки «Старт рассылки» больше нет — рассылка стартует сама, когда подтверждены оплата, e-mail и (если заказано) персональное письмо / резюме */
-                    if(o.kind === "cv" && o.base && !o.res_ok) continue;               // резюме «Стандарт» + рассылка: ждём, пока клиент проверит и подтвердит готовое резюме
+                    if(o.kind === "cv" && o.base && !o.res_ok) continue;               // резюме + рассылка: ждём, пока клиент проверит и подтвердит готовое резюме
                     if(Date.parse(job.start_at) > Date.now() || (!isTest(o) && !inWindow(Date.now())) || !["paid", "in_progress"].includes(o.status) || !o.email_ok) continue;           // ждём оплату и подтверждение e-mail
                     try { await prepare(job, o); } catch(e){
                         await q(`UPDATE jobs SET last_error = $1 WHERE id = $2`, [String(e.message).slice(0, 300), job.id]);

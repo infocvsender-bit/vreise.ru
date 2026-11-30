@@ -72,6 +72,7 @@ module.exports = async function openDb(){
     await db.query(`ALTER TABLE jobs ADD COLUMN pause_until TEXT`).catch(() => {});
     try { await db.query(`ALTER TABLE orders ADD COLUMN replies_ntf TEXT`); await db.query(`UPDATE orders SET replies_ntf = created_at WHERE (SELECT COUNT(*) FROM replies r WHERE r.order_id = orders.id AND r.kind IN ('reply', 'auto')) >= 10`); } catch(e){}
     await db.query(`ALTER TABLE jobs ADD COLUMN notif_pct INTEGER NOT NULL DEFAULT 0`).catch(() => {});
+    await db.query(`UPDATE orders SET title = REPLACE(title, ' «Стандарт»', '') WHERE title LIKE '%«Стандарт»%'`).catch(() => {});     // название услуги без слова «Стандарт» (решение владельца 30.11)
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина
     return db;

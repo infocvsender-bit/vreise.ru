@@ -45,7 +45,7 @@ const clean = (s, n = 300) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000
 const LATIN = /^[A-Za-z][A-Za-z' .-]*$/, PHONE_OK = v => /^\+\d{9,15}$/.test(String(v).replace(/[\s()-]/g, ""));
 const ENG = ["Elementary", "Pre-Intermediate", "Intermediate", "Upper-Intermediate", "Advanced"];
 const DOC_EXT = /\.(pdf|docx?|rtf|odt|xlsx?|ods|txt|jpe?g|png|webp)$/i, DOC_MAX = 15 * 1024 * 1024, DOC_TOTAL = 100 * 1024 * 1024, DOC_COUNT = 25;
-/* анкета для резюме «Стандарт»: проверка и очистка */
+/* анкета для резюме: проверка и очистка */
 function cvDetails(b, first, last){
     const d = b.details && typeof b.details === "object" ? b.details : {}, c = (k, n = 200) => clean(d[k], n);
     if(!LATIN.test(first) || !LATIN.test(last)) return {error: "Имя и фамилию укажите на английском (латиницей), как в паспорте моряка"};
@@ -668,7 +668,7 @@ function parseBase(text, defaultBase){
             const rp = await q(`SELECT order_id, COUNT(*) AS n FROM replies WHERE kind = 'reply' GROUP BY order_id`), rm = Object.fromEntries(rp.map(x => [x.order_id, Number(x.n)]));
             const dc = await q(`SELECT order_id, COUNT(*) AS n FROM order_docs GROUP BY order_id`), dm = Object.fromEntries(dc.map(x => [x.order_id, Number(x.n)]));
             const am = Object.fromEntries((await q(`SELECT order_id, status, version FROM ai_resumes`)).map(x => [x.order_id, {status: x.status, version: Number(x.version)}]));
-            for(const r of rows){                                                       // анкета «Стандарт» для раскрывающейся карточки доски (без тяжёлых полей)
+            for(const r of rows){                                                       // анкета для раскрывающейся карточки доски (без тяжёлых полей)
                 if(r.kind === "cv"){ let d = {}; try { d = JSON.parse(r.details || "{}") || {}; } catch(e){} r.cvx = {dob: d.dob, location: d.location, english: d.english, minSalary: d.minSalary, school: d.school, vesselExp: d.vesselExp, linkedin: d.linkedin, messengers: d.messengers, nok: [d.nokName, d.nokRel, d.nokPhone].filter(Boolean).join(", "), comment: String(r.comment || "").slice(0, 300)}; }
                 delete r.details; delete r.comment; r.docs = dm[r.id] || 0; r.ai = am[r.id] || null;
             }
@@ -1057,7 +1057,7 @@ function parseBase(text, defaultBase){
             if(num) o = await one(`SELECT * FROM orders WHERE num = $1`, [num]);
             if(num && !o) return json(res, 404, {error: "Заказ №" + num + " не найден"});
             const cvT = tpl.endsWith("_cv"), name = tpl.replace(/_cv$/, "");
-            const demo = {id: "demo", num: 9999, token: "demo-token-0000000", kind: cvT ? "cv" : "mailing", slug: "demo", title: cvT ? "Резюме «Стандарт»" : "Рассылка разовая · Россия", base: cvT ? null : "rossiya", times: 1, price: 1439,
+            const demo = {id: "demo", num: 9999, token: "demo-token-0000000", kind: cvT ? "cv" : "mailing", slug: "demo", title: cvT ? "Резюме" : "Рассылка разовая · Россия", base: cvT ? null : "rossiya", times: 1, price: 1439,
                 status: "paid", first_name: "Иван", last_name: "Петров", email: to, position: "Второй помощник", vessel: "Танкеры, Балкеры", phone: "+7 900 123 45 67", cv_name: "cv.pdf", created_at: now(), schedule: JSON.stringify([new Date(Date.now() + 864e5).toISOString().slice(0, 10) + "T09:00"])};
             const ord = o ? {...o, email: to} : demo, job = {m: 1, total: 3703, sent: 3698, failed: 5};
             const L = engine.letterFor(ord);

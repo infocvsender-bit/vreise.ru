@@ -168,7 +168,7 @@
             b.push('<div class="kb-ms"><span class="mut">Рассылки</span>' + L + "</div>");
         }
         if(o.replies) b.push(pill("ok", "💬 Ответов компаний: " + o.replies));
-        if(o.kind === "cv"){   /* резюме «Стандарт»: этапы + раскрывающаяся анкета (как карточка рассылки, но с подробностями) */
+        if(o.kind === "cv"){   /* резюме: этапы + раскрывающаяся анкета (как карточка рассылки, но с подробностями) */
             var paid = ["paid", "in_progress", "done"].indexOf(o.status) >= 0, ai = o.ai;
             b.push(pill(o.docs ? "ok" : "warn", "📎 Документов: <b>" + (o.docs || 0) + "</b>" + (o.docs || !paid ? "" : " — попросите прислать")));
             b.push(pill(ai && ai.status === "ready" ? "ok" : ai && ai.status === "error" ? "bad" : "", ai ? (ai.status === "ready" ? "🤖 ИИ-резюме v" + ai.version + ": готово" : ai.status === "run" ? "🤖 ИИ собирает резюме…" : "🤖 ИИ: ошибка") : "🤖 ИИ-резюме не собиралось"));

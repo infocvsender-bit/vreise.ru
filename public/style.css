@@ -365,7 +365,7 @@ details.setd .setb{padding:0 14px 14px}details.setd .setb>.panel{margin:12px 0 0
 .perks li span{font-size:16px}
 @media(max-width:700px){.perks{gap:8px}.perks li{font-size:13.5px;padding:8px 13px}}
 
-/* карточка «Резюме Стандарт» в стиле карточек рассылки: слева описание, цена и кнопка, «Что входит» раскрывается, справа пример */
+/* карточка «Резюме» в стиле карточек рассылки: слева описание, цена и кнопка, «Что входит» раскрывается, справа пример */
 .cvc{max-width:880px;margin:30px auto 0;text-align:left;grid-column:auto}
 .cvc-in{display:grid;grid-template-columns:1.1fr .9fr;gap:30px;align-items:center}
 .cvc .pc-note{flex:none}.cvc .rex{margin:0}.cvc .rex img{max-width:100%;margin-bottom:8px}
@@ -388,7 +388,7 @@ body.lb-open{overflow:hidden}
 @media print{.lb{display:none!important}}
 @media(max-width:760px){.lb{padding:12px 8px}.lb-in{padding:44px 8px 8px}}
 
-/* «Резюме Стандарт» — седьмая карточка в сетке, рядом с «Мир + Офшор» */
+/* «Резюме» — седьмая карточка в сетке, рядом с «Мир + Офшор» */
 .pc.cvc{max-width:none;margin:0;grid-column:span 2}
 /* десктоп: второй ряд = «Мир», «Мир + Офшор» и резюме на две клетки (4 колонки — как в верхнем ряду) */
 @media(min-width:1101px){.pcs>.pc:nth-child(5){grid-column:span 2}.pc.cvc{grid-column:span 4;display:grid;grid-template-columns:1fr 1fr;column-gap:30px;align-content:center;align-items:start}

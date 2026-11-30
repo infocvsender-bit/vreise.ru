@@ -36,8 +36,8 @@ const logo = `<a class="brand" href="/"><img src="/static/logo.svg" alt="" width
 const FOOT_BLOG = [["kak-sostavit-rezyume-moryaka", "Как собрать резюме по шагам"], ["soprovoditelnoe-pismo-moryaka", "Сопроводительное письмо: три шаблона"], ["kak-napisat-v-kryuing", "Письмо в крюинг: тема и вложение"], ["gde-iskat-rabotu-moryaku", "План поиска работы на 4 недели"]];
 const footer = () => `<footer class="f"><div class="c">
 <div class="fg">
-<div class="fb">${logo}<p>Рассылка резюме моряков в крюинговые компании и резюме «Стандарт». Вы выбираете базу, дату и время старта, а ход рассылки смотрите в личном кабинете.</p><ul class="fchips"><li>Без регистрации и паролей</li><li>Оплата картой в рублях</li></ul></div>
-<div><h4>Сервис</h4><ul><li><a href="/#services">Услуги и цены</a></li><li><a href="/#how">Как это работает</a></li><li><a href="/#pay">Оплата</a></li>${HAS_REVIEWS ? '<li><a href="/reviews">Отзывы</a></li>' : ""}<li><a href="/order?s=reziume-standart">Резюме «Стандарт»</a></li><li><a href="/#contacts">Контакты</a></li></ul></div>
+<div class="fb">${logo}<p>Рассылка резюме моряков в крюинговые компании и резюме. Вы выбираете базу, дату и время старта, а ход рассылки смотрите в личном кабинете.</p><ul class="fchips"><li>Без регистрации и паролей</li><li>Оплата картой в рублях</li></ul></div>
+<div><h4>Сервис</h4><ul><li><a href="/#services">Услуги и цены</a></li><li><a href="/#how">Как это работает</a></li><li><a href="/#pay">Оплата</a></li>${HAS_REVIEWS ? '<li><a href="/reviews">Отзывы</a></li>' : ""}<li><a href="/order?s=reziume-standart">Резюме</a></li><li><a href="/#contacts">Контакты</a></li></ul></div>
 <div><h4>Блог</h4><ul>${FOOT_BLOG.filter(([sl]) => B.A[sl]).map(([sl, t]) => `<li><a href="/blog/${sl}">${esc(t)}</a></li>`).join("")}<li><a class="all" href="/blog">Все статьи →</a></li></ul></div>
 <div><h4>Документы и помощь</h4><ul><li><a href="/policy">Политика конфиденциальности</a></li><li><a href="/offer">Публичная оферта</a></li><li><a href="/offer#refund">Условия возврата</a></li></ul><div class="fbtn"><button class="btn gold sm" type="button" onclick="window.VRAsst&&VRAsst.open()">Открыть чат</button><button class="btn line sm" type="button" onclick="window.VRAsst&&VRAsst.open('mgr')">Менеджеру</button></div></div>
 </div>
@@ -86,7 +86,7 @@ function home(counts, reviews = []){
         ["Какое сопроводительное письмо уйдёт?", "Стандартное письмо уже готово: оно составляется по вашим данным — на русском для российской базы и на английском для остальных. В личном кабинете вы видите его целиком и можете переписать тему и текст как угодно до старта рассылки. Пока вы ничего не меняли, уйдёт стандартное письмо."],
         ["Что есть в личном кабинете?", "Страница вашего заказа по личной ссылке, без регистрации и пароля. На ней: оплата и статус заказа; ход каждой рассылки; список компаний, куда уже ушло письмо; тема и сопроводительное письмо, которые можно поправить; для резюме — готовый файл; и чат с менеджером, если что-то непонятно."],
         ["Как быстро начнётся рассылка?", "В выбранные вами дату и время, но не раньше подтверждения оплаты. Письма уходят постепенно по будням с 06:00 до 18:00 по Москве. Если старт до 08:00 — вся рассылка уходит в тот же день до 18:00; при старте с 08:00 и позже письма делятся поровну на два рабочих дня (день старта и следующий рабочий). Дольше двух рабочих дней рассылка не идёт, паузы между письмами небольшие — так письма не попадают в спам."],
-        ["Что нужно для резюме «Стандарт»?", "Заполните форму с вашими данными и приложите документы или старое резюме. Готовое резюме придёт на почту и появится на странице заказа в течение 6 часов после оплаты."],
+        ["Что нужно для резюме?", "Заполните форму с вашими данными и приложите документы или старое резюме. Готовое резюме придёт на почту и появится на странице заказа в течение 6 часов после оплаты."],
         ["Гарантируете ли вы трудоустройство?", "Нет. Мы доставляем ваше резюме компаниям, которые набирают экипажи, но решение о найме принимает работодатель, и ответы компаний не гарантируются."],
         ["Можно ли вернуть деньги?", "Да, но только до старта услуги: пока не отправлено первое письмо рассылки и не начата работа над резюме, возвращаем всю сумму. После старта возврат не производится. Напишите нам в чат на сайте с номером заказа."],
         ["Сколько заказов вы принимаете в день?", "Не больше 10 заказов в сутки, чтобы выполнять каждый внимательно. Если лимит на сегодня исчерпан, форма заказа временно закрыта, а приём откроется в 00:00 по Москве."],
@@ -110,7 +110,7 @@ function home(counts, reviews = []){
     const hero = `<header class="hero">${navTop()}<div class="wrap"><div>
 <div class="pill"><b></b>Онлайн-сервис для моряков</div>
 <h1>Ваше резюме — <span>сразу в крюинговые компании</span></h1>
-<p class="lead">Выберите базу, загрузите резюме — мы разошлём его в нужные компании и пришлём отчёт о рассылке. Сопроводительное письмо входит в услугу, а резюме «Стандарт» составим с нуля.</p>
+<p class="lead">Выберите базу, загрузите резюме — мы разошлём его в нужные компании и пришлём отчёт о рассылке. Сопроводительное письмо входит в услугу, а резюме составим с нуля.</p>
 <div class="cta"><a class="btn gold" href="#services">Выбрать рассылку</a><a class="btn line" href="#resume">Составить резюме · ${rub(C.cvPrice())}</a></div>
 <div class="facts"><div><b>${C.BASES.length} баз</b>Европа · Офшор<br>Танкеры · Мир</div><div><b>Статистика</b>и статус в личном<br>кабинете</div><div><b>от ${rub(Math.min(...C.BASES.map(b => C.priceOf(b, 1))))}</b>оплата картой<br>в рублях</div></div>
 </div><div class="photo"><img src="/static/hero.jpg" alt="Морская платформа и судно снабжения" width="1500" height="1303" fetchpriority="high">
@@ -122,15 +122,15 @@ function home(counts, reviews = []){
 <ul class="perks"><li><span>✉️</span>Письма от вашего имени</li><li><span>📬</span>Ответы — на почту и в кабинет</li><li><span>🕐</span>Рассылка по будням, 06:00–18:00 МСК</li></ul></div>
 <div class="board" id="board"><ul class="pcs">${rows}
 <li class="pc cvc" id="resume" style="--ac:#f0c24a;--ac2:#c98b12">
-<div class="pc-top"><span class="pc-ic">${svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')}</span><h4>Составление резюме «Стандарт»</h4></div>
+<div class="pc-top"><span class="pc-ic">${svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')}</span><h4>Составление резюме</h4></div>
 <p class="pc-note">Составим резюме с нуля в международном формате (Application Form) по вашим данным и документам: оформим морской стаж, документы и сертификаты.</p>
 <div class="pc-cnt"><b>6 часов</b><span>до готовности после оплаты</span></div>
 <div class="pc-foot"><div class="pc-pr"><div class="pc-price">${rub(C.cvPrice())}</div><small>Word и PDF · одна бесплатная правка</small></div>
 <a class="btn gold" href="/order?s=${C.CV.slug}">Заказать резюме</a>
 <button class="btn line rexbtn" type="button" data-rex>👁 Как выглядит резюме</button>
 <details class="cvmore"><summary class="pc-more">Что входит в резюме</summary><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></details></div></li></ul></div>
-<div class="lb" id="rexlb" hidden role="dialog" aria-modal="true" aria-label="Пример резюме «Стандарт»"><div class="lb-in"><button class="lb-x" type="button" aria-label="Закрыть">✕</button>
-<div class="lb-note">Пример резюме «Стандарт» · вымышленные данные</div><div class="lb-pages"><img data-src="/static/resume-example-1.jpg" alt="Пример резюме «Стандарт», страница 1" width="1240" height="1754" draggable="false"><img data-src="/static/resume-example-2.jpg" alt="Пример резюме «Стандарт», страница 2" width="1240" height="1754" draggable="false"></div></div></div>
+<div class="lb" id="rexlb" hidden role="dialog" aria-modal="true" aria-label="Пример резюме"><div class="lb-in"><button class="lb-x" type="button" aria-label="Закрыть">✕</button>
+<div class="lb-note">Пример резюме · вымышленные данные</div><div class="lb-pages"><img data-src="/static/resume-example-1.jpg" alt="Пример резюме, страница 1" width="1240" height="1754" draggable="false"><img data-src="/static/resume-example-2.jpg" alt="Пример резюме, страница 2" width="1240" height="1754" draggable="false"></div></div></div>
 <div class="included" id="included"><h3>Что входит в заказ?</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
 
@@ -156,20 +156,20 @@ ${faqList.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
     const scripts = `<script src="/static/site.js?v=${V}" defer></script>`;
     const offers = C.BASES.map(b => ({"@type": "Offer", name: `Рассылка резюме · база «${b.name}»`, description: b.note, price: String(C.priceOf(b, 1)), priceCurrency: "RUB", availability: "https://schema.org/InStock", url: siteUrl() + "/order?s=" + C.SERVICES.find(x => x.base === b.key && x.times === 1).slug}));
     return shell({title: "Рассылка резюме моряков в крюинговые компании — Vreise.ru",
-        desc: "Рассылка резюме моряков по базам крюингов и судовладельцев: Европа, Офшор, Танкеры, Мир. Сопроводительное письмо, отчёт и ответы компаний в личном кабинете. Резюме «Стандарт» с нуля. Оплата картой в рублях.",
+        desc: "Рассылка резюме моряков по базам крюингов и судовладельцев: Европа, Офшор, Танкеры, Мир. Сопроводительное письмо, отчёт и ответы компаний в личном кабинете. Резюме с нуля. Оплата картой в рублях.",
         keywords: "рассылка резюме моряков, резюме моряка, крюинговые компании, работа для моряков, рассылка резюме в крюинг, отправить резюме в крюинг, база крюингов, сопроводительное письмо моряка, составление резюме моряка, офшор, танкеры, работа на судне",
         hero, body, scripts, jsonld: [
             {"@context": "https://schema.org", "@graph": [ORG(), {"@type": "WebSite", "@id": siteUrl() + "/#site", url: siteUrl() + "/", name: "Vreise.ru", inLanguage: "ru-RU", publisher: {"@id": siteUrl() + "/#org"}}]},
             {"@context": "https://schema.org", "@type": "Service", name: "Рассылка резюме моряков в крюинговые компании", serviceType: "Рассылка резюме", provider: {"@id": siteUrl() + "/#org"}, areaServed: "RU", audience: {"@type": "Audience", audienceType: "Моряки"}, offers,
                 description: "Рассылка резюме и сопроводительного письма по базам крюинговых компаний и судовладельцев: Европа, Офшор, Танкеры, Мир. Отчёт и ответы компаний — в личном кабинете."},
-            {"@context": "https://schema.org", "@type": "Service", name: "Составление резюме моряка «Стандарт»", serviceType: "Составление резюме", provider: {"@id": siteUrl() + "/#org"}, areaServed: "RU", offers: {"@type": "Offer", price: String(C.cvPrice()), priceCurrency: "RUB", availability: "https://schema.org/InStock", url: siteUrl() + "/order?s=" + C.CV.slug}},
+            {"@context": "https://schema.org", "@type": "Service", name: "Составление резюме моряка", serviceType: "Составление резюме", provider: {"@id": siteUrl() + "/#org"}, areaServed: "RU", offers: {"@type": "Offer", price: String(C.cvPrice()), priceCurrency: "RUB", availability: "https://schema.org/InStock", url: siteUrl() + "/order?s=" + C.CV.slug}},
             {"@context": "https://schema.org", "@type": "FAQPage", mainEntity: faqList.map(([q, a]) => ({"@type": "Question", name: q, acceptedAnswer: {"@type": "Answer", text: a}}))}]});
 }
 
 /* ---------- форма заказа ---------- */
 const ENGLISH = ["Elementary", "Pre-Intermediate", "Intermediate", "Upper-Intermediate", "Advanced"];
 const chips = (name, list, max, ph) => `<div class="msel" data-chips="${name}"${max ? ` data-max="${max}"` : ""} data-ph="${esc(ph)}"><button type="button" class="ms-btn">${esc(ph)}</button><div class="ms-pop" hidden><div class="ms-tip">Отметьте нужное${max ? ` (до ${max})` : ""} и нажмите «Выбрать»</div>${list.map(x => `<label><input type="checkbox" value="${esc(x)}"><span>${esc(x)}</span></label>`).join("")}<button type="button" class="btn gold ms-done">✅ Выбрать</button></div></div>`;
-/* Форма заказа резюме «Стандарт»: те же поля, что нужны для международной анкеты (Application Form) */
+/* Форма заказа резюме: те же поля, что нужны для международной анкеты (Application Form) */
 const coverModal = () => `<div class="modal" id="coverModal" data-price="${C.coverPrice()}" hidden role="dialog" aria-modal="true" aria-labelledby="cvmT"><div class="mbox">
 <div class="mico">💌</div><h3 id="cvmT">Добавить персональное сопроводительное письмо?</h3>
 <p>Составим письмо лично под вас: с вашей должностью, опытом и сильными сторонами. Стоимость — <b>${rub(C.coverPrice())}</b>. Итого к оплате будет <b id="coverTotal"></b>.</p>
@@ -180,7 +180,7 @@ const coverModal = () => `<div class="modal" id="coverModal" data-price="${C.cov
 
 function orderFormCv(counts){
     const r = (id, label, extra = "", req = true) => `<label class="f">${label}${req ? ' <i class="rq">*</i>' : ""}<input class="in" id="${id}" ${extra}></label>`;
-    const body = `<div class="page"><h1>Заказ резюме «Стандарт»</h1>
+    const body = `<div class="page"><h1>Заказ резюме</h1>
 <p class="sub">Заполните анкету или просто прикрепите резюме — анкету мы заполним сами. По вашим данным составим резюме по международному образцу (Application Form). Поля со звёздочкой обязательны.</p>
 <form id="f" novalidate><div class="err" id="err" hidden></div>
 <input type="hidden" id="slug" value="${C.CV.slug}" data-price="${C.cvPrice()}">
@@ -225,7 +225,7 @@ ${r("nokName", "Имя Фамилия")}${r("nokRel", "Кем приходитс
 <div class="panel"><label class="check"><input type="checkbox" id="agree" required><span>Я принимаю условия <a href="/offer" target="_blank">публичной оферты</a> и согласен(на) на обработку персональных данных согласно <a href="/policy" target="_blank">политике конфиденциальности</a>.</span></label></div>
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(C.cvPrice())}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;
-    return shell({title: "Заказ резюме «Стандарт» — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
+    return shell({title: "Заказ резюме — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
         hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script>`});
 }
 
@@ -250,7 +250,7 @@ function orderFormMain(slug, counts){
 <p class="hint" style="margin-top:0">Любую базу можно добавить в те же рассылки на ${C.extraDiscPct()}% дешевле — например, к базе «Европа + Россия + СНГ» добавить «Танкеры и газовозы». Адреса не повторяются.</p>
 <label class="f">Дополнительная база<select class="in" id="extra"><option value="">Не нужна</option>${C.BASES.map(b => `<option value="${b.key}" data-day="${b.day ? 1 : 0}" data-p="${[1, 2, 3].map(n => C.extraPrice(C.priceOf(b, n))).join(",")}" data-f="${[1, 2, 3].map(n => C.priceOf(b, n)).join(",")}">${esc(b.name)}</option>`).join("")}</select></label>
 <div class="xnote" id="extraNote" hidden></div></div>`;
-    const body = `<div class="page"><h1>${cv ? "Заказ резюме «Стандарт»" : `Оформление заказа на базу <span id="ttl">«${esc(C.baseOf(sv.base).name)}»</span>`}</h1>
+    const body = `<div class="page"><h1>${cv ? "Заказ резюме" : `Оформление заказа на базу <span id="ttl">«${esc(C.baseOf(sv.base).name)}»</span>`}</h1>
 <p class="sub">${cv ? "Заполните данные — мы подготовим резюме по международному образцу." : "Заполните форму и загрузите резюме. Оплата — на следующем шаге."}</p>
 <form id="f" novalidate><div class="err" id="err" hidden></div>
 <div class="panel">${cv ? "<h3>Услуга</h3>" : ""}${pick}${cv ? `<p class="hint" style="margin-top:0">${esc(C.CV.title)} · <b>${rub(C.cvPrice())}</b></p>` : ""}</div>
@@ -278,7 +278,7 @@ ${extraPanel}
 <div class="panel"><label class="check"><input type="checkbox" id="agree" required><span>Я принимаю условия <a href="/offer" target="_blank">публичной оферты</a> и согласен(на) на обработку персональных данных согласно <a href="/policy" target="_blank">политике конфиденциальности</a>.</span></label></div>
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(cv ? C.cvPrice() : sv.price)}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;
-    return shell({title: (cv ? "Заказ резюме «Стандарт»" : "Заказ рассылки") + " — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
+    return shell({title: (cv ? "Заказ резюме" : "Заказ рассылки") + " — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
         hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script>`});
 }
 
@@ -457,9 +457,9 @@ function legal(kind){
 <h2>Контакты</h2><p>По вопросам обработки данных: ${contact}.</p>`;
     const offer = `<h1>Публичная оферта</h1>
 <p>Настоящий документ — предложение ${esc(who())} (далее — Исполнитель) любому лицу (далее — Заказчик) заключить договор на оказание услуг на условиях ниже. Оформление заказа на сайте Vreise.ru означает согласие с этой офертой.</p>
-<h2>1. Услуги</h2><ul><li><b>Рассылка резюме</b> — отправка резюме Заказчика на адреса электронной почты компаний из выбранной базы с сопроводительным письмом. Количество рассылок (одна, две или три) выбирается при заказе; дату и время старта каждой рассылки Заказчик выбирает при оформлении заказа (не ранее чем со следующего дня; старт — с 06:00 до 18:00 по московскому времени); отправка осуществляется по будням с 06:00 до 18:00 по московскому времени: рассылка по базам «Европа + Россия + СНГ», «Офшор» и «Танкеры и газовозы» занимает не менее 6 часов, по остальным базам — не менее 10 часов, неотправленный остаток переносится на следующий рабочий день; в выходные дни отправка переносится на понедельник.</li><li><b>Резюме «Стандарт»</b> — составление резюме по данным, предоставленным Заказчиком; одна бесплатная правка.</li></ul>
+<h2>1. Услуги</h2><ul><li><b>Рассылка резюме</b> — отправка резюме Заказчика на адреса электронной почты компаний из выбранной базы с сопроводительным письмом. Количество рассылок (одна, две или три) выбирается при заказе; дату и время старта каждой рассылки Заказчик выбирает при оформлении заказа (не ранее чем со следующего дня; старт — с 06:00 до 18:00 по московскому времени); отправка осуществляется по будням с 06:00 до 18:00 по московскому времени: рассылка по базам «Европа + Россия + СНГ», «Офшор» и «Танкеры и газовозы» занимает не менее 6 часов, по остальным базам — не менее 10 часов, неотправленный остаток переносится на следующий рабочий день; в выходные дни отправка переносится на понедельник.</li><li><b>Резюме</b> — составление резюме по данным, предоставленным Заказчиком; одна бесплатная правка.</li></ul>
 <h2>2. Стоимость и оплата</h2><p>Стоимость указана на сайте в рублях. Оплата — переводом на банковскую карту по реквизитам, указанным на странице заказа. Заказ принимается в работу после подтверждения поступления платежа: после перевода нажмите на странице заказа кнопку «Я оплатил(а)», мы проверим поступление и подтвердим оплату, обычно в течение нескольких часов. Условия возврата — в разделе 5.</p>
-<h2>3. Порядок оказания услуг</h2><ul><li>Рассылка начинается после подтверждения оплаты. Письма отправляются постепенно в течение нескольких часов.</li><li>Ход рассылки и список компаний доступны Заказчику на странице заказа.</li><li>Резюме «Стандарт» готовится в течение 6 часов после подтверждения оплаты и направляется на e-mail Заказчика.</li></ul>
+<h2>3. Порядок оказания услуг</h2><ul><li>Рассылка начинается после подтверждения оплаты. Письма отправляются постепенно в течение нескольких часов.</li><li>Ход рассылки и список компаний доступны Заказчику на странице заказа.</li><li>Резюме готовится в течение 6 часов после подтверждения оплаты и направляется на e-mail Заказчика.</li></ul>
 <h2>4. Ограничение ответственности</h2><p>Исполнитель обязуется отправить резюме по выбранной базе, но не гарантирует ответ компаний, приглашение на собеседование или трудоустройство: решения принимают работодатели. Исполнитель не отвечает за недоставку писем по причинам на стороне получателя (неактуальный адрес, спам-фильтры, переполненный ящик). Заказчик отвечает за достоверность своих данных и за право распространять предоставленные документы.</p>
 <h2 id="refund">5. Возврат средств</h2>
 <p><b>Главное правило.</b> Деньги можно вернуть только до старта услуги. Любой старт — это начало оказания услуги: после него возврат не производится.</p>
