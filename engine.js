@@ -2,6 +2,7 @@
 /* Рассылка: заказ оплачен → задания (1/2/3 рассылки на выбранные даты, отправка по будням 06:00–18:00 МСК, не быстрее 10 часов; базы Россия / Европа + Россия + СНГ / Офшор / Танкеры — не быстрее 6 часов) → ящик на каждом сервере Hestia (по имени клиента) →
    очередь адресов из базы → письма по одному с паузой SEND_GAP_SEC → отчёт. Ответы компаний идут клиенту (Reply-To). Ящики удаляются через 24 часа после конца. */
 const crypto = require("crypto");
+const fs = require("fs"), os = require("os"), path = require("path"), {execFile} = require("child_process");
 const M = require("./mailer.js");
 const Mail = require("./mails.js");
 const {env} = M;
@@ -141,6 +142,46 @@ module.exports = function engine(db){
         return {subject: String(o.subject || "").trim() || std, text: String(o.letter || "").trim() || defaultLetter(o, ru)};
     }
 
+
+    /* ---------- вложение: имя «Должность - Имя Фамилия.pdf», не-PDF конвертируется в PDF ---------- */
+    const CONV_EXT = new Set(["doc", "docx", "odt", "rtf", "txt", "xls", "xlsx", "ods", "jpg", "jpeg", "png"]);
+    const extOf = n => (String(n || "").match(/\.([A-Za-z0-9]{1,5})$/) || [])[1]?.toLowerCase() || "";
+    const isPdf = buf => buf.length > 5 && buf.subarray(0, 5).toString("latin1") === "%PDF-";
+    const pdfCache = new Map(), pdfBusy = new Map();                                // sha1 файла → готовый PDF (или null, если не получилось)
+    function runConv(buf, ext){
+        return new Promise(resolve => {
+            let dir; try { dir = fs.mkdtempSync(path.join(os.tmpdir(), "vrconv-")); } catch(e){ return resolve(null); }
+            const inp = path.join(dir, "cv." + ext), done = r => { try { fs.rmSync(dir, {recursive: true, force: true}); } catch(e){} resolve(r); };
+            try { fs.writeFileSync(inp, buf); } catch(e){ return done(null); }
+            execFile(env("SOFFICE") || "soffice", ["--headless", "--norestore", "--convert-to", "pdf", "--outdir", dir, inp], {timeout: 120000, env: {...process.env, HOME: dir}}, err => {
+                if(err){ console.error("PDF-конвертация не удалась:", err.message); return done(null); }
+                try { const out = fs.readFileSync(path.join(dir, "cv.pdf")); done(isPdf(out) ? out : null); } catch(e){ done(null); }
+            });
+        });
+    }
+    async function toPdf(buf, name){
+        if(isPdf(buf)) return buf;
+        const ext = extOf(name); if(!CONV_EXT.has(ext)) return null;
+        const key = crypto.createHash("sha1").update(buf).digest("hex");
+        if(pdfCache.has(key)) return pdfCache.get(key);
+        if(!pdfBusy.has(key)) pdfBusy.set(key, runConv(buf, ext).then(r => { pdfCache.set(key, r); if(pdfCache.size > 200) pdfCache.delete(pdfCache.keys().next().value); pdfBusy.delete(key); return r; }));
+        return pdfBusy.get(key);
+    }
+    /* имя файла: «Rank - Name Surname.pdf» (латиницей, для базы «Россия» — по-русски) */
+    function attachName(o, ext = "pdf"){
+        const ru = o.base === "rossiya" && !o.extra_base, name = [o.first_name, o.last_name].filter(Boolean).join(" "), P = posList(o);
+        const clean = s => String(s || "").replace(/[\\/:*?"<>|\r\n]+/g, " ").replace(/\s+/g, " ").trim();
+        const rank = clean(P.join(", ") || (ru ? "Моряк" : "Seafarer")).slice(0, 60), who = clean(ru ? name : latin(name)) || (ru ? "Моряк" : "Seafarer");
+        return `${rank} - ${who}.${ext}`;
+    }
+    async function cvAttach(o){
+        const fb = o.kind === "cv" ? {n: o.res_name, d: o.res_b64} : {n: o.cv_name, d: o.cv_b64}; if(!fb.d) return null;
+        const buf = Buffer.from(fb.d, "base64"), pdf = await toPdf(buf, fb.n);
+        if(pdf) return {name: attachName(o, "pdf"), mime: "application/pdf", data: pdf};
+        const ext = extOf(fb.n) || "pdf";                                         // конвертировать нечем — шлём как есть, но с нормальным именем
+        return {name: attachName(o, ext), mime: M.mimeOf("x." + ext), data: buf};
+    }
+
     /* ---------- ящики ---------- */
     async function createBoxes(o, job){
         const name = [o.first_name, o.last_name].filter(Boolean).join(" "), vs = M.variants(name);
@@ -225,7 +266,7 @@ module.exports = function engine(db){
         await q(`UPDATE jobs SET rr = rr + 1 WHERE id = $1`, [job.id]);
         let pass; try { pass = M.decrypt(box.pass_enc); } catch(e){ await q(`UPDATE boxes SET active = 0, last_error = $1 WHERE id = $2`, [e.message, box.id]); return true; }
         const L = letterFor(o), fb = o.kind === "cv" ? {n: o.res_name, d: o.res_b64} : {n: o.cv_name, d: o.cv_b64};
-        const attach = fb.d ? {name: fb.n || "CV.pdf", mime: M.mimeOf(fb.n || "CV.pdf"), data: Buffer.from(fb.d, "base64")} : null;
+        const attach = fb.d ? await cvAttach(o) : null;
         const name = [o.first_name, o.last_name].filter(Boolean).join(" ");
         try {
             const raw = M.message({fromEmail: box.email, fromName: name, to: row.email, subject: L.subject, text: L.text, attach, replyTo: o.reply_to || o.email});
@@ -530,5 +571,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {askReviews, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };

@@ -12,6 +12,9 @@
 - SEO-мета на всех страницах задаёт `shell()` в `pages.js`: title, description, keywords, canonical, hreflang ru, Open Graph, Twitter, JSON-LD (Organization, WebSite, Service, FAQPage, BreadcrumbList, Article/Blog). Sitemap и robots — в `server.js` (`/sitemap.xml`, `/robots.txt`). Менять `canonical` и структуру адресов — только по просьбе владельца.
 - Коммиты заканчиваются строками `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` и `Claude-Session: https://claude.ai/code/session_01Xx5ytnGpxXoDAkpLc6BSDX`.
 
+## Вложение с резюме (решение владельца 30.11)
+- К каждому письму рассылки резюме прикладывается как «Должность - Имя Фамилия.pdf» (`engine.attachName`: должности из заказа через запятую, имя латиницей; для базы «Россия» по-русски). Файл не PDF (Word, Excel, odt, rtf, txt, картинки) при отправке конвертируется в PDF через LibreOffice (`engine.cvAttach`, `soffice` ставится в Dockerfile; результат кэшируется); если конвертация не удалась — уходит исходный файл, но с тем же именем и своим расширением. Старые .doc/.xls тоже конвертируются, если LibreOffice их открыл.
+
 ## Номера заказов
 - Нумерация идёт подряд с №1001 (1001, 1002, 1003…). Номер никогда не повторяется, даже если заказ удалили (автоотмена неоплаченных, CRM): последний выданный хранится в `meta.last_num`, следующий = максимум из него и `MAX(orders.num)`, плюс 1 (`POST /api/order` в server.js).
 
