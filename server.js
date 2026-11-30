@@ -178,10 +178,10 @@ function parseBase(text, defaultBase){
         async add({to, title, btn, url}){
             if(String(url || "").includes("demo-token")) return null;                       // тестовые письма из CRM не пишем
             const m = /\/o\/([A-Za-z0-9_-]{10,80})/.exec(url || ""), ord = m ? await one(`SELECT id, num FROM orders WHERE token = $1`, [m[1]]) : null, id = uuid();
-            await q(`INSERT INTO mail_log(id, order_id, num, email, subject, btn, url, sent_at, status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'sent')`, [id, ord ? ord.id : null, ord ? ord.num : null, String(to).toLowerCase(), String(title).slice(0, 300), btn || "", url || "", now()]);
+            await q(`INSERT INTO client_mails(id, order_id, num, email, subject, btn, url, sent_at, status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'sent')`, [id, ord ? ord.id : null, ord ? ord.num : null, String(to).toLowerCase(), String(title).slice(0, 300), btn || "", url || "", now()]);
             return id;
         },
-        async fail(id, err){ await q(`UPDATE mail_log SET status = 'fail', error = $1 WHERE id = $2`, [String(err || "").slice(0, 300), id]); }
+        async fail(id, err){ await q(`UPDATE client_mails SET status = 'fail', error = $1 WHERE id = $2`, [String(err || "").slice(0, 300), id]); }
     });
     let counts = null, countsAt = 0;
     const askAssistant = require("./assistant.js")({json, body, limited, ipOf, getCounts: () => getCounts()});
@@ -202,13 +202,13 @@ function parseBase(text, defaultBase){
         if(p === "/health") return send(res, 200, "ok", "text/plain");
         let tm = p.match(/^\/t\/o\/([\w-]{20,60})\.gif$/);            // пиксель открытия письма
         if(tm){
-            if(!limited("topen:" + ipOf(req), 300, 60e3)) await q(`UPDATE mail_log SET opens = opens + 1, opened_at = COALESCE(opened_at, $1) WHERE id = $2`, [now(), tm[1]]).catch(() => {});
+            if(!limited("topen:" + ipOf(req), 300, 60e3)) await q(`UPDATE client_mails SET opens = opens + 1, opened_at = COALESCE(opened_at, $1) WHERE id = $2`, [now(), tm[1]]).catch(() => {});
             return send(res, 200, Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64"), "image/gif", {"Cache-Control": "no-store, max-age=0"});
         }
         tm = p.match(/^\/t\/c\/([\w-]{20,60})$/);                         // нажатие кнопки в письме: пишем и ведём на сохранённый адрес
         if(tm){
-            const r = await one(`SELECT url FROM mail_log WHERE id = $1`, [tm[1]]).catch(() => null);
-            if(r && !limited("tclick:" + ipOf(req), 300, 60e3)) await q(`UPDATE mail_log SET clicks = clicks + 1, clicked_at = COALESCE(clicked_at, $1) WHERE id = $2`, [now(), tm[1]]).catch(() => {});
+            const r = await one(`SELECT url FROM client_mails WHERE id = $1`, [tm[1]]).catch(() => null);
+            if(r && !limited("tclick:" + ipOf(req), 300, 60e3)) await q(`UPDATE client_mails SET clicks = clicks + 1, clicked_at = COALESCE(clicked_at, $1) WHERE id = $2`, [now(), tm[1]]).catch(() => {});
             return redirect(res, r && r.url && r.url.startsWith(Mail.siteUrl()) ? r.url : Mail.siteUrl() + "/");
         }
         if(p === "/robots.txt") return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /crm\nDisallow: /o/\nDisallow: /payment_in_rub\nDisallow: /api/\nDisallow: /t/\nDisallow: /order\nSitemap: ${Mail.siteUrl()}/sitemap.xml\n`, "text/plain; charset=utf-8");
@@ -688,7 +688,7 @@ function parseBase(text, defaultBase){
             const def = o.base ? engine.letterFor({...o, letter: "", subject: ""}) : null;
             const started = Number((await one(`SELECT COUNT(*) AS n FROM queue WHERE job_id IN (SELECT id FROM jobs WHERE order_id = $1)`, [o.id])).n) > 0;
             const baseInfo = o.base ? {test: o.base === C.TEST_KEY && !o.extra_base, name: C.baseName(o.base), extraName: o.extra_base ? C.baseName(o.extra_base) : "", can: !started && o.status !== "cancelled", options: C.BASES.map(b => ({key: b.key, name: b.name})).concat([{key: C.TEST_KEY, name: "Тест (только для владельца)"}])} : null;
-            const mails = await q(`SELECT subject, btn, sent_at, status, opened_at, opens, clicked_at, clicks FROM mail_log WHERE order_id = $1 ORDER BY sent_at DESC LIMIT 100`, [o.id]);
+            const mails = await q(`SELECT subject, btn, sent_at, status, opened_at, opens, clicked_at, clicks FROM client_mails WHERE order_id = $1 ORDER BY sent_at DESC LIMIT 100`, [o.id]);
             return json(res, 200, {order: o, details: det, def, docs, replies, sent, jobs, notes, boxes, mails, link: Mail.orderLink(o), baseInfo});
         }
         if(req.method === "GET" && (m = p.match(/^\/orders\/([\w-]+)\/doc\/([\w-]+)$/))){
@@ -774,8 +774,8 @@ function parseBase(text, defaultBase){
             const qs = u.searchParams, term = clean(qs.get("q") || "", 80).toLowerCase(), f = qs.get("f") || "", args = [], w = [];
             if(term){ args.push("%" + term + "%"); w.push(`(LOWER(email) LIKE $${args.length} OR LOWER(subject) LIKE $${args.length} OR CAST(num AS TEXT) LIKE $${args.length})`); }
             if(f === "unopened") w.push("opened_at IS NULL AND clicked_at IS NULL AND status = 'sent'"); else if(f === "clicked") w.push("clicked_at IS NOT NULL"); else if(f === "opened") w.push("(opened_at IS NOT NULL OR clicked_at IS NOT NULL)"); else if(f === "fail") w.push("status = 'fail'");
-            const rows = await q(`SELECT id, order_id, num, email, subject, btn, sent_at, status, error, opened_at, opens, clicked_at, clicks FROM mail_log ${w.length ? "WHERE " + w.join(" AND ") : ""} ORDER BY sent_at DESC LIMIT 500`, args);
-            const st = await one(`SELECT COUNT(*) AS total, SUM(CASE WHEN opened_at IS NOT NULL OR clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS opened, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS clicked, SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed FROM mail_log`);
+            const rows = await q(`SELECT id, order_id, num, email, subject, btn, sent_at, status, error, opened_at, opens, clicked_at, clicks FROM client_mails ${w.length ? "WHERE " + w.join(" AND ") : ""} ORDER BY sent_at DESC LIMIT 500`, args);
+            const st = await one(`SELECT COUNT(*) AS total, SUM(CASE WHEN opened_at IS NOT NULL OR clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS opened, SUM(CASE WHEN clicked_at IS NOT NULL THEN 1 ELSE 0 END) AS clicked, SUM(CASE WHEN status = 'fail' THEN 1 ELSE 0 END) AS failed FROM client_mails`);
             return json(res, 200, {rows, stats: {total: Number(st.total) || 0, opened: Number(st.opened) || 0, clicked: Number(st.clicked) || 0, failed: Number(st.failed) || 0}});
         }
         if(req.method === "GET" && p === "/online") return json(res, 200, {...Online.list(), newReviews: Number((await one(`SELECT COUNT(*) AS n FROM reviews WHERE status = 'new'`)).n)});
