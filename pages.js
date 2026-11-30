@@ -121,7 +121,7 @@ function home(counts, reviews = []){
 <p class="sub">Выберите базу и количество рассылок. Письма уходят от вашего имени, а ответы компаний приходят на вашу почту и в личный кабинет!</p>
 <ul class="perks"><li><span>✉️</span>Письма от вашего имени</li><li><span>📬</span>Ответы — на почту и в кабинет</li><li><span>🕐</span>Рассылка по будням, 06:00–18:00 МСК</li></ul></div>
 <div class="board" id="board"><ul class="pcs">${rows}</ul></div>
-<div class="included" id="included"><h3>Что входит в заказ</h3><ul>
+<div class="included" id="included"><h3>Что входит в заказ?</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
 <div class="strip" id="resume"><div><h3>Составление резюме «Стандарт»</h3><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
 <a class="rex" href="/static/resume-example.pdf" target="_blank" rel="noopener"><img src="/static/resume-example.jpg" alt="Пример резюме «Стандарт»" width="420" loading="lazy"><span>Пример резюме «Стандарт» — нажмите, чтобы открыть целиком</span></a>
