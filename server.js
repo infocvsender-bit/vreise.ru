@@ -399,13 +399,15 @@ function parseBase(text, defaultBase){
             const id = uuid(), token = crypto.randomBytes(18).toString("base64url");
             let o;
             for(let k = 0; k < 5 && !o; k++){
-                const num = Number((await one(`SELECT COALESCE(MAX(num), 1000) + 1 AS n FROM orders`)).n);
+                const lastN = Number((await one(`SELECT value FROM meta WHERE key = 'last_num'`))?.value) || 0;          // номер последнего выданного заказа: не повторяется, даже если заказ удалили (автоотмена, CRM)
+                const num = Math.max(Number((await one(`SELECT COALESCE(MAX(num), 1000) AS n FROM orders`)).n), lastN, 1000) + 1;
                 try {
                     await q(`INSERT INTO orders(id, num, token, kind, slug, title, base, times, price, status, first_name, last_name, email, phone, position, vessel, letter, exclude, comment, cv_name, cv_b64, ip, created_at, details, extra_base, cover, schedule)
                         VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'new',$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26)`,
                         [id, num, token, sv.kind, sv.slug, title, base, times, price, first, last, email, clean(b.phone, 40), clean(b.position, 160), clean(b.vessel, 300),
                          sv.kind === "mailing" ? clean(b.letter, 4000) : "", base ? clean(b.exclude, 1500) : "", sv.kind === "cv" ? clean(b.comment, 6000) : "", cvName, cvB64, ip, now(), details, extra, cover, schedule]);
                     o = await one(`SELECT * FROM orders WHERE id = $1`, [id]);
+                    await q(`DELETE FROM meta WHERE key = 'last_num'`).catch(() => {}); await q(`INSERT INTO meta(key, value) VALUES('last_num', $1)`, [String(num)]).catch(() => {});
                 } catch(e){ if(!/unique|duplicate/i.test(e.message)) throw e; }
             }
             if(!o) return json(res, 500, {error: "Не удалось создать заказ, попробуйте ещё раз"});

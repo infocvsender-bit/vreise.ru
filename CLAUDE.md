@@ -12,6 +12,9 @@
 - SEO-мета на всех страницах задаёт `shell()` в `pages.js`: title, description, keywords, canonical, hreflang ru, Open Graph, Twitter, JSON-LD (Organization, WebSite, Service, FAQPage, BreadcrumbList, Article/Blog). Sitemap и robots — в `server.js` (`/sitemap.xml`, `/robots.txt`). Менять `canonical` и структуру адресов — только по просьбе владельца.
 - Коммиты заканчиваются строками `Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>` и `Claude-Session: https://claude.ai/code/session_01Xx5ytnGpxXoDAkpLc6BSDX`.
 
+## Номера заказов
+- Нумерация идёт подряд с №1001 (1001, 1002, 1003…). Номер никогда не повторяется, даже если заказ удалили (автоотмена неоплаченных, CRM): последний выданный хранится в `meta.last_num`, следующий = максимум из него и `MAX(orders.num)`, плюс 1 (`POST /api/order` в server.js).
+
 ## Переменные окружения (Railway)
 `DATABASE_URL`, `SITE_URL`, `CRM_PASSWORD`, `CRM_SECRET`, `MAILBOX_KEY`, `CONTACT_PHONE`, `PAY_CARD`, `PAY_BANK`, `PAY_CARD_2`, `PAY_BANK_2` (вторая карта, необязательно; на странице заказа показываются обе), `PAY_HOLDER` (необязательно, один получатель на все карты),
 `HESTIA_N_URL/KEY/USER/DOMAIN` (N=1…4) — почтовые серверы рассылки,
