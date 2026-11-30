@@ -938,6 +938,14 @@ let ENGINE = null;      // движок доступен и функциям в�
             await q(`UPDATE orders SET email_ok = $1 WHERE id = $2 AND email_ok IS NULL`, [now(), o.id]); await engine.note(o.id, "E-mail отмечен подтверждённым вручную", who);
             return json(res, 200, {ok: true});
         }
+        if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/cab-msg$/))){          // сообщение клиенту ТОЛЬКО в личный кабинет (письмо — по галочке, без текста)
+            const o = await one(`SELECT * FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
+            const b = await body(req, 8000), text = clean(b.text, 3000); if(!text) return json(res, 400, {error: "Пустое сообщение"});
+            await engine.note(o.id, text, "Ответ менеджера");
+            let mailed = false;
+            if(b.notify){ try { await Mail.T.reply(o, text, "", null); mailed = true; } catch(e){} }
+            return json(res, 200, {ok: true, mailed});
+        }
         if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/reply$/))){
             const o = await one(`SELECT * FROM orders WHERE id = $1`, [m[1]]); if(!o) return json(res, 404, {error: "нет заказа"});
             const rb = await body(req, 14 * 1024 * 1024), text = clean(rb.text, 5000), subject = clean(rb.subject, 150).replace(/[\r\n]+/g, " "); if(!text) return json(res, 400, {error: "Пустой ответ"});
@@ -1227,7 +1235,7 @@ let ENGINE = null;      // движок доступен и функциям в�
                 const rest = u.pathname.slice("/api/hook".length);
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
-                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|hold|unhold|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
+                if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|hold|unhold|cab-msg|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
                 if(req.method === "GET" && /^\/jobs\/[\w-]+$/.test(rest)){ const j = await one(`SELECT id, order_id, m, status FROM jobs WHERE id = $1`, [rest.slice(6)]); return j ? json(res, 200, j) : json(res, 404, {error: "нет задания"}); }
                 const u2 = new URL(u); u2.pathname = "/crm/api" + rest; u2.viaBot = true;
                 return await crmApi(req, res, u2);
