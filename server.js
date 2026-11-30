@@ -44,7 +44,7 @@ function rawBody(req, limit){
 const clean = (s, n = 300) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, "").trim().slice(0, n);
 const LATIN = /^[A-Za-z][A-Za-z' .-]*$/, PHONE_OK = v => /^\+\d{9,15}$/.test(String(v).replace(/[\s()-]/g, ""));
 const ENG = ["Elementary", "Pre-Intermediate", "Intermediate", "Upper-Intermediate", "Advanced"];
-const DOC_EXT = /\.(pdf|docx?|rtf|odt|xlsx?|ods|txt|jpe?g|png|webp)$/i, DOC_MAX = 15 * 1024 * 1024, DOC_TOTAL = 100 * 1024 * 1024, DOC_COUNT = 25;
+const DOC_EXT = /\.(pdf|docx?|rtf|odt|xlsx?|ods|txt|jpe?g|png|webp)$/i, DOC_MAX = 15 * 1024 * 1024, MSG_FILE_MAX = 10 * 1024 * 1024, DOC_TOTAL = 100 * 1024 * 1024, DOC_COUNT = 25;
 /* анкета для резюме: проверка и очистка */
 function cvDetails(b, first, last){
     const d = b.details && typeof b.details === "object" ? b.details : {}, c = (k, n = 200) => clean(d[k], n);
@@ -127,6 +127,7 @@ function ownerOrderText(o){
 
 /* ---------- CRM: вход по паролю, cookie с подписью ---------- */
 const secret = () => env("CRM_SECRET") || env("CRM_PASSWORD") + "|vreise";
+const dlSig = id => crypto.createHmac("sha256", secret()).update("dl:" + id).digest("hex").slice(0, 32);
 const sign = v => crypto.createHmac("sha256", secret()).update(v).digest("hex");
 const cookieOf = req => Object.fromEntries(String(req.headers.cookie || "").split(/;\s*/).filter(Boolean).map(c => { const i = c.indexOf("="); return [c.slice(0, i), decodeURIComponent(c.slice(i + 1))]; }));
 function crmAuthed(req){
@@ -212,7 +213,17 @@ let ENGINE = null;      // движок доступен и функциям в�
             if(r && !limited("tclick:" + ipOf(req), 300, 60e3)) await q(`UPDATE client_mails SET clicks = clicks + 1, clicked_at = COALESCE(clicked_at, $1) WHERE id = $2`, [now(), tm[1]]).catch(() => {});
             return redirect(res, r && r.url && r.url.startsWith(Mail.siteUrl()) ? r.url : Mail.siteUrl() + "/");
         }
-        if(p === "/robots.txt") return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /crm\nDisallow: /o/\nDisallow: /payment_in_rub\nDisallow: /api/\nDisallow: /t/\nDisallow: /order\nSitemap: ${Mail.siteUrl()}/sitemap.xml\n`, "text/plain; charset=utf-8");
+        /* файл, присланный клиентом из кабинета: подписанная ссылка для владельца (Telegram/почта), подпись — HMAC от id */
+        {
+            const dm = p.match(/^\/dl\/([\w-]{10,60})$/);
+            if(req.method === "GET" && dm){
+                const sig = String(u.searchParams.get("s") || ""), ok = sig.length === 32 && crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(dlSig(dm[1])));
+                const d = ok ? await one(`SELECT name, b64 FROM order_docs WHERE id = $1`, [dm[1]]) : null;
+                if(!d) return json(res, 404, {error: "not found"});
+                return send(res, 200, Buffer.from(d.b64, "base64"), M.mimeOf(d.name), {"Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(d.name)}`, "Cache-Control": "no-store", "X-Robots-Tag": "noindex"});
+            }
+        }
+        if(p === "/robots.txt") return send(res, 200, `User-agent: *\nAllow: /\nDisallow: /crm\nDisallow: /dl/\nDisallow: /o/\nDisallow: /payment_in_rub\nDisallow: /api/\nDisallow: /t/\nDisallow: /order\nSitemap: ${Mail.siteUrl()}/sitemap.xml\n`, "text/plain; charset=utf-8");
         if(p === "/sitemap.xml"){
             const s = Mail.siteUrl(), B = require("./blog.js"), last = B.SLUGS.map(x => B.A[x].date).sort().pop();
             const rows = [["/", "weekly", "1.0", last], ["/blog", "weekly", "0.8", last], ...B.SLUGS.map(x => ["/blog/" + x, "monthly", "0.7", B.A[x].date]), ["/policy", "yearly", "0.2", ""], ["/offer", "yearly", "0.2", ""]].concat((await approvedReviews(1).catch(() => [])).length ? [["/reviews", "weekly", "0.5", ""]] : []);
@@ -688,6 +699,24 @@ let ENGINE = null;      // движок доступен и функциям в�
             const text = clean((await body(req, 20000)).text, 1500); if(text.length < 2) return json(res, 400, {error: "Напишите сообщение"});
             await engine.note(o.id, text, "Сообщение клиента");
             Mail.owner(`💬 Сообщение от клиента\nЗаказ №${o.num} · ${o.first_name || ""} ${o.last_name || ""} · ${o.email}\n\n${text}\n\nОтветить: ${Mail.siteUrl()}/crm`, o.id);
+            return json(res, 200, {ok: true});
+        }
+        m = p.match(/^\/api\/o\/([A-Za-z0-9_-]{10,80})\/message-file$/);                      // сообщение менеджеру С ФАЙЛОМ: файл — тело запроса, текст — в заголовке x-text
+        if(req.method === "POST" && m){
+            if(limited("msgf:" + m[1], 10, 3600e3)) return json(res, 429, {error: "Слишком много сообщений. Напишите нам в чате на сайте."});
+            const o = await byToken(m[1]); if(!o) return json(res, 404, {error: "Заказ не найден"});
+            let name = "file", text = "";
+            try { name = clean(decodeURIComponent(String(req.headers["x-name"] || "file")), 120) || "file"; text = clean(decodeURIComponent(String(req.headers["x-text"] || "")), 1500); } catch(e){}
+            if(!DOC_EXT.test(name)) return json(res, 400, {error: "Этот тип файла не принимаем (PDF, Word, Excel, TXT, картинки)"});
+            const buf = await rawBody(req, MSG_FILE_MAX);
+            if(!buf.length) return json(res, 400, {error: "Пустой файл"});
+            const st = await one(`SELECT COUNT(*) AS n, COALESCE(SUM(size), 0) AS s FROM order_docs WHERE order_id = $1`, [o.id]);
+            if(Number(st.n) >= 40 || Number(st.s) + buf.length > DOC_TOTAL) return json(res, 400, {error: "Слишком много файлов по заказу — напишите менеджеру в чате"});
+            const did = uuid(); await q(`INSERT INTO order_docs(id, order_id, name, size, b64, added_at) VALUES($1,$2,$3,$4,$5,$6)`, [did, o.id, name, buf.length, buf.toString("base64"), now()]);
+            await engine.note(o.id, (text ? text + "\n" : "") + `📎 Файл: ${name} (${Math.round(buf.length / 1024)} КБ)`, "Сообщение клиента");
+            const link = `${Mail.siteUrl()}/dl/${did}?s=${dlSig(did)}`, who = `${o.first_name || ""} ${o.last_name || ""}`.trim();
+            Mail.owner(`💬📎 Сообщение от клиента с файлом\nЗаказ №${o.num} · ${who} · ${o.email}\n\n${text || "(без текста)"}\n\n📎 ${name} (${Math.round(buf.length / 1024)} КБ)\n⬇ Скачать: ${link}\n\nОтветить: ${Mail.siteUrl()}/crm`, o.id);
+            if(env("OWNER_EMAIL")) Mail.send(env("OWNER_EMAIL"), `📎 Файл от клиента — заказ №${o.num} · ${who}`, `<p><b>Клиент прислал файл из личного кабинета.</b></p><p>Заказ №${o.num} · ${Mail.esc(who)} · ${Mail.esc(o.email)}</p><p style="white-space:pre-wrap">${Mail.esc(text || "(без текста)")}</p><p>Файл «${Mail.esc(name)}» во вложении. Ссылка: <a href="${link}">${link}</a></p>`, `Клиент прислал файл. Заказ №${o.num}, ${who}, ${o.email}\n\n${text}\n\nФайл: ${name}\n${link}`, {name, mime: M.mimeOf(name), data: buf}, false, o.email).catch(() => {});
             return json(res, 200, {ok: true});
         }
         return json(res, 404, {error: "not found"});

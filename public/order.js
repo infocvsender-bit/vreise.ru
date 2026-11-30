@@ -220,10 +220,15 @@
     var mf = $("msgf");
     if(mf) mf.addEventListener("submit", function(ev){
         ev.preventDefault();
-        var t = $("msgt").value.trim(), st = $("msgs"), b = $("msgb");
-        if(t.length < 2){ st.textContent = "Напишите сообщение"; return; }
-        b.disabled = true; st.textContent = "Отправляем…";
-        fetch("/api/o/" + window.__tok + "/message", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: t})})
+        var t = $("msgt").value.trim(), st = $("msgs"), b = $("msgb"), fi = $("msgfile"), f = fi && fi.files && fi.files[0];
+        if(t.length < 2 && !f){ st.textContent = "Напишите сообщение или прикрепите файл"; return; }
+        if(f && f.size > 10 * 1024 * 1024){ st.textContent = "Файл больше 10 МБ — пришлите файл меньшего размера"; return; }
+        if(!f && t.length < 2){ st.textContent = "Напишите сообщение"; return; }
+        b.disabled = true; st.textContent = f ? "Отправляем файл…" : "Отправляем…";
+        var req = f
+            ? fetch("/api/o/" + window.__tok + "/message-file", {method: "POST", headers: {"Content-Type": "application/octet-stream", "X-Name": encodeURIComponent(f.name), "X-Text": encodeURIComponent(t)}, body: f})
+            : fetch("/api/o/" + window.__tok + "/message", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({text: t})});
+        req
             .then(function(r){ return r.json().then(function(j){ return {ok: r.ok, j: j}; }); })
             .then(function(x){ if(!x.ok) throw new Error(x.j.error || "Не удалось отправить"); sessionStorage.setItem("vr_open", "1"); location.reload(); })
             .catch(function(e){ b.disabled = false; st.textContent = e.message; });
