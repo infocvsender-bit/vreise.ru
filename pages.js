@@ -123,9 +123,15 @@ function home(counts, reviews = []){
 <div class="board" id="board"><ul class="pcs">${rows}</ul></div>
 <div class="included" id="included"><h3>Что входит в заказ?</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
-<div class="strip" id="resume"><div><h3>Составление резюме «Стандарт»</h3><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></div>
+<div class="pc cvc" id="resume" style="--ac:#f0c24a;--ac2:#c98b12"><div class="cvc-in"><div class="cvc-l">
+<div class="pc-top"><span class="pc-ic">${svg('<path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h6"/>')}</span><h4>Составление резюме «Стандарт»</h4></div>
+<p class="pc-note">Составим резюме с нуля в международном формате (Application Form) по вашим данным и документам: оформим морской стаж, документы и сертификаты.</p>
+<div class="pc-cnt"><b>6 часов</b><span>до готовности после оплаты</span></div>
+<div class="pc-foot"><div class="pc-pr"><div class="pc-price">${rub(C.cvPrice())}</div><small>Word и PDF · одна бесплатная правка</small></div>
+<a class="btn gold" href="/order?s=${C.CV.slug}">Заказать резюме</a>
+<details class="cvmore"><summary class="pc-more">Что входит в резюме</summary><ul>${C.CV.bullets.map(b => `<li>${esc(b)}</li>`).join("")}</ul></details></div></div>
 <a class="rex" href="/static/resume-example.pdf" target="_blank" rel="noopener"><img src="/static/resume-example.jpg" alt="Пример резюме «Стандарт»" width="420" loading="lazy"><span>Пример резюме «Стандарт» — нажмите, чтобы открыть целиком</span></a>
-<div class="pr"><b>${rub(C.cvPrice())}</b><a class="btn gold" href="/order?s=${C.CV.slug}">Заказать резюме</a></div></div>
+</div></div>
 </div></section>
 <section class="sec alt" id="how"><div class="c"><div class="kick">Как это работает</div><h2>Четыре шага до рассылки</h2><p class="sub">Никакой регистрации и паролей — всё по ссылке из письма.</p>
 <ol class="steps"><li><b>Выберите базу</b><span>Европа, Офшор, Танкеры, Мир или сочетание — и число рассылок.</span></li>
