@@ -26,7 +26,7 @@
     });
 
     /* кнопки «Сменить письмо» / «Заменить резюме» раскрывают свои формы; ссылка «Изменить письмо» в блоке старта тоже */
-    function openPanel(id){ var e = $(id); if(!e) return; e.hidden = false; try { e.scrollIntoView({block: "start", behavior: "smooth"}); } catch(x){} }
+    function openPanel(id){ var e = $(id); if(!e) return; var dd = e.closest("details"); if(dd) dd.open = true; e.hidden = false; try { e.scrollIntoView({block: "start", behavior: "smooth"}); } catch(x){} }
     [].forEach.call(document.querySelectorAll(".mgo"), function(b){ b.addEventListener("click", function(){ var e = $(b.getAttribute("data-open")); if(!e) return; if(e.hidden) openPanel(e.id); else e.hidden = true; }); });
     [].forEach.call(document.querySelectorAll('a[href="#lf"]'), function(a){ a.addEventListener("click", function(ev){ ev.preventDefault(); openPanel("letterbox"); }); });
     /* управление рассылкой: пауза / продолжить / отменить / время старта */

@@ -36,8 +36,18 @@ ${pills ? `<table cellpadding="0" cellspacing="0" style="margin-top:14px"><tr>${
 }
 const strip = h => String(h).replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n\n").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
 
+/* журнал писем клиентам (CRM → «Письма»): что, кому, когда ушло; открыл (пиксель) и нажал кнопку (переход через /t/c/<id>) — основа для будущих автоцепочек */
+let LOGGER = null; const setLog = l => { LOGGER = l; };
 async function toClient(to, title, body, btn, url, attach, strict){
-    return send(to, title, layout(title, body, btn, url), strip(body) + (url ? `\n\n${btn}: ${url}` : ""), attach, strict);
+    let id = null, link = url;
+    if(LOGGER){ try { id = await LOGGER.add({to, title, btn, url}); if(id && url) link = `${siteUrl()}/t/c/${id}`; } catch(e){ id = null; link = url; } }
+    let html = layout(title, body, btn, link);
+    if(id) html = html.replace("</body>", `<img src="${esc(siteUrl())}/t/o/${id}.gif" width="1" height="1" alt="" style="display:none;border:0"></body>`);
+    try {
+        const ok = await send(to, title, html, strip(body) + (url ? `\n\n${btn}: ${url}` : ""), attach, strict);
+        if(id && ok === false) LOGGER.fail(id, "письмо не ушло").catch(() => {});
+        return ok;
+    } catch(e){ if(id) LOGGER.fail(id, e.message).catch(() => {}); throw e; }
 }
 async function send(to, subject, html, text, attach, strict, replyTo){
     try { await M.sendSystem(to, subject, text || strip(html), html, replyTo, attach); return true; }
@@ -119,4 +129,4 @@ async function owner(text, id, withEmail = false, html = "", replyTo = undefined
     console.log("🔔", text.replace(/\n/g, " | "));
 }
 
-module.exports = {toBot, esc, siteUrl, phone, rub, orderLink, T, owner, send, layout};
+module.exports = {setLog, toBot, esc, siteUrl, phone, rub, orderLink, T, owner, send, layout};

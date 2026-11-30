@@ -356,3 +356,4 @@ details.payd[open]{padding-bottom:6px}details.payd[open]>summary{border-bottom:1
 .movd{margin:10px 0 0;padding:12px 14px;border-radius:12px;background:#fff6e0;border:1px solid #f0d58a;color:#5a4300;line-height:1.5}
 .movd span{font-size:13px;color:#7a6320}
 details.cvd{border:1px solid #d5e3e6;border-radius:12px;background:#f6fafb;padding:0}details.cvd>summary{list-style:none;cursor:pointer;font-weight:700;color:var(--deep);padding:12px 38px 12px 14px;position:relative}details.cvd>summary::-webkit-details-marker{display:none}details.cvd>summary::after{content:"▾";position:absolute;right:14px;top:12px;color:var(--muted)}details.cvd[open]>summary::after{content:"▴"}details.cvd>:not(summary){margin-left:14px;margin-right:14px}details.cvd>:last-child{margin-bottom:14px}
+details.setd .setb{padding:0 14px 14px}details.setd .setb>.panel{margin:12px 0 0;box-shadow:none}details.setd .setb>.panel:first-child{margin-top:0}
