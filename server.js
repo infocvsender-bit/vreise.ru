@@ -659,13 +659,19 @@ function parseBase(text, defaultBase){
         let m;
         if(req.method === "GET" && p === "/orders"){
             const st = clean(u.searchParams.get("status"), 20), s = clean(u.searchParams.get("q"), 80).toLowerCase();
-            let rows = await q(`SELECT ${ORDER_LIST}, cover_ok, res_ok, schedule, reply_to, CASE WHEN letter IS NOT NULL AND letter <> '' THEN 1 ELSE 0 END AS own_letter FROM orders ORDER BY num DESC LIMIT 500`);
+            let rows = await q(`SELECT ${ORDER_LIST}, cover_ok, res_ok, schedule, reply_to, details, comment, CASE WHEN letter IS NOT NULL AND letter <> '' THEN 1 ELSE 0 END AS own_letter FROM orders ORDER BY num DESC LIMIT 500`);
             if(st) rows = rows.filter(r => r.status === st);
             if(s) rows = rows.filter(r => [r.num, r.email, r.first_name, r.last_name, r.phone].join(" ").toLowerCase().includes(s));
             const pr = await q(`SELECT order_id, SUM(sent) AS s, SUM(total) AS t, SUM(failed) AS f FROM jobs GROUP BY order_id`), pm = Object.fromEntries(pr.map(r => [r.order_id, r]));
             const jb = await q(`SELECT order_id, m, status, sent, total, failed, start_at, last_error FROM jobs ORDER BY m`), jm = {};
             for(const j of jb) (jm[j.order_id] = jm[j.order_id] || []).push({m: j.m, status: j.status, sent: Number(j.sent), total: Number(j.total), failed: Number(j.failed), start_at: j.start_at, err: !!j.last_error});
             const rp = await q(`SELECT order_id, COUNT(*) AS n FROM replies WHERE kind = 'reply' GROUP BY order_id`), rm = Object.fromEntries(rp.map(x => [x.order_id, Number(x.n)]));
+            const dc = await q(`SELECT order_id, COUNT(*) AS n FROM order_docs GROUP BY order_id`), dm = Object.fromEntries(dc.map(x => [x.order_id, Number(x.n)]));
+            const am = Object.fromEntries((await q(`SELECT order_id, status, version FROM ai_resumes`)).map(x => [x.order_id, {status: x.status, version: Number(x.version)}]));
+            for(const r of rows){                                                       // анкета «Стандарт» для раскрывающейся карточки доски (без тяжёлых полей)
+                if(r.kind === "cv"){ let d = {}; try { d = JSON.parse(r.details || "{}") || {}; } catch(e){} r.cvx = {dob: d.dob, location: d.location, english: d.english, minSalary: d.minSalary, school: d.school, vesselExp: d.vesselExp, linkedin: d.linkedin, messengers: d.messengers, nok: [d.nokName, d.nokRel, d.nokPhone].filter(Boolean).join(", "), comment: String(r.comment || "").slice(0, 300)}; }
+                delete r.details; delete r.comment; r.docs = dm[r.id] || 0; r.ai = am[r.id] || null;
+            }
             for(const r of rows){ const x = pm[r.id]; r.sent = x ? Number(x.s) : 0; r.total = x ? Number(x.t) : 0; r.failed = x ? Number(x.f) : 0; r.jobs = jm[r.id] || []; r.replies = rm[r.id] || 0; }
             const sum = await q(`SELECT status, COUNT(*) AS n FROM orders GROUP BY status`);
             const stl = await one(`SELECT value FROM meta WHERE key = 'settled_upto'`);

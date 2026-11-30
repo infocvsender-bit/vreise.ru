@@ -145,6 +145,7 @@
         if(!confirm("Удалить заказ №" + num + " НАВСЕГДА?\n\nБудут удалены карточка, файлы клиента, ответы компаний, история; рассылка остановится, ящики рассылки удалятся с серверов. Вернуть будет нельзя.")) return;
         api("/orders/" + id + "/delete", {body: {}}).then(function(r){ if(r && r.warn) alert(r.warn); done(); }).catch(alertErr);
     }
+    var openCards = {};
     function card(o){
         var js = o.jobs || [], run = js.filter(function(j){ return j.status === "run"; }), pause = js.some(function(j){ return j.status === "pause"; }), wait = js.filter(function(j){ return j.status === "wait"; });
         var col = COLORS[(o.num || 0) % COLORS.length], pct = o.total ? Math.round((o.sent + o.failed) / o.total * 100) : 0, b = [];
@@ -167,6 +168,15 @@
             b.push('<div class="kb-ms"><span class="mut">Рассылки</span>' + L + "</div>");
         }
         if(o.replies) b.push(pill("ok", "💬 Ответов компаний: " + o.replies));
+        if(o.kind === "cv"){   /* резюме «Стандарт»: этапы + раскрывающаяся анкета (как карточка рассылки, но с подробностями) */
+            var paid = ["paid", "in_progress", "done"].indexOf(o.status) >= 0, ai = o.ai;
+            b.push(pill(o.docs ? "ok" : "warn", "📎 Документов: <b>" + (o.docs || 0) + "</b>" + (o.docs || !paid ? "" : " — попросите прислать")));
+            b.push(pill(ai && ai.status === "ready" ? "ok" : ai && ai.status === "error" ? "bad" : "", ai ? (ai.status === "ready" ? "🤖 ИИ-резюме v" + ai.version + ": готово" : ai.status === "run" ? "🤖 ИИ собирает резюме…" : "🤖 ИИ: ошибка") : "🤖 ИИ-резюме не собиралось"));
+            b.push(o.res_name ? pill("ok", "📄 Резюме отправлено клиенту") : pill(paid ? "warn" : "", "📄 Резюме: " + (paid ? "нужно составить" : "после оплаты")));
+            var x = o.cvx || {}, row = function(k, v){ return v ? "<div><span>" + k + "</span> " + esc(v) + "</div>" : ""; };
+            var more = row("📞 Телефон", o.phone) + row("✉️ E-mail", o.email) + row("🎂 Родился", x.dob) + row("📍 Город", x.location) + row("🗣 Английский", x.english) + row("💵 Мин. зарплата", x.minSalary ? x.minSalary + " USD" : "") + row("🎓 Учёба", x.school) + row("🚢 Опыт на судах", x.vesselExp) + row("🔗 LinkedIn", x.linkedin) + row("💬 Мессенджеры", (x.messengers || []).join(", ")) + row("👪 Родственник", x.nok) + row("📝 Комментарий", x.comment);
+            if(more) b.push('<button class="kb-more" data-more="' + o.id + '" type="button">' + (openCards[o.id] ? "▴ Скрыть анкету" : "▾ Анкета и подробности") + '</button><div class="kb-x"' + (openCards[o.id] ? "" : " hidden") + ">" + more + "</div>");
+        }
         var ti = [o.position, o.vessel].filter(Boolean).join(" · ");
         return '<div class="kb-c" data-id="' + o.id + '"><button class="kb-del" data-del="' + o.id + '" data-num="' + o.num + '" title="Удалить заказ" type="button">🗑</button><div class="kb-h"><span>№' + o.num + (o.base ? " · 📨" : "") + (o.kind === "cv" ? " · 📄" : "") + "</span><b class=\"kb-pr\">" + rub(o.price) + "</b></div>" +
             '<div class="kb-who"><span class="kb-av" style="background:' + col + '">' + esc(initials(o)) + '</span><div class="kb-n"><b>' + esc(o.first_name + " " + o.last_name) + "</b><small>" + esc(ti) + "</small></div></div>" +
@@ -185,6 +195,7 @@
         });
         view.innerHTML = h + "</div>"; bindMode();
         [].forEach.call(view.querySelectorAll(".kb-c"), function(c){ c.onclick = function(){ order(c.getAttribute("data-id")); }; });
+        [].forEach.call(view.querySelectorAll(".kb-more"), function(b){ b.onclick = function(e){ e.stopPropagation(); var id = b.getAttribute("data-more"), x = b.nextElementSibling; x.hidden = !x.hidden; openCards[id] = !x.hidden; b.textContent = x.hidden ? "▾ Анкета и подробности" : "▴ Скрыть анкету"; }; });
         [].forEach.call(view.querySelectorAll(".kb-del"), function(b){ b.onclick = function(e){ e.stopPropagation(); delOrder(b.getAttribute("data-del"), b.getAttribute("data-num"), orders); }; });
         var q = document.getElementById("q"); q.onkeydown = function(e){ if(e.key === "Enter"){ search = q.value; orders(); } };
     }
