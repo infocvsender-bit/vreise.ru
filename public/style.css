@@ -400,3 +400,11 @@ body.lb-open{overflow:hidden}
 .pc.cvc .pc-cnt b{white-space:nowrap}
 
 .promo summary{cursor:pointer;font-weight:700;color:var(--deep);list-style:none}.promo summary::-webkit-details-marker{display:none}.promo[open] summary{margin-bottom:10px}.promo-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.promo-row .in{flex:1;min-width:160px;text-transform:uppercase;letter-spacing:1px}
+
+/* главная: компактнее отступы, длинные блоки свёрнуты (решение владельца 30.11) */
+.sec{padding:52px 0}.sec .sub{margin-bottom:24px}.sec h2{margin-bottom:8px}
+@media(max-width:760px){.sec{padding:36px 0}}
+.faq details.faqall{border:0;padding:0}.faq details.faqall>summary{display:inline-block;margin-top:14px;padding:12px 22px;border:1.5px solid var(--line);border-radius:999px;background:#fff;font-size:16px}
+.faq details.faqall>summary:after{content:"▾";float:none;margin-left:10px;font-size:15px}.faq details.faqall[open]>summary:after{content:"▴"}
+.faq details.faqall:last-child{border-bottom:0}
+.datesd{margin-top:10px}.datesd summary{cursor:pointer;font-weight:700;color:var(--deep);list-style:none}.datesd summary::-webkit-details-marker{display:none}.datesd summary:after{content:" ▾";color:var(--teal)}.datesd[open] summary:after{content:" ▴"}.datesd p{margin-top:8px}
