@@ -117,8 +117,9 @@ function home(counts, reviews = []){
 <div class="glass g1"><span class="ic">✉️</span><div><b>Рассылка резюме</b>крюинговым компаниям и судовладельцам по всему миру</div></div>
 <div class="glass g2"><span class="chip on">Офшор</span><span class="chip">Танкеры</span><span class="chip">Европа</span><span class="chip">Мир</span></div></div></div></header>`;
     const body = `<section class="sec" id="services"><div class="c">
-<div class="kick">Услуги</div><h2>Рассылка резюме по базам</h2>
+<div class="shead"><div class="kick">Услуги</div><h2>Рассылка резюме по базам</h2>
 <p class="sub">Выберите базу и количество рассылок. Письма уходят от вашего имени, а ответы компаний приходят на вашу почту и в личный кабинет!</p>
+<ul class="perks"><li><span>✉️</span>Письма от вашего имени</li><li><span>📬</span>Ответы — на почту и в кабинет</li><li><span>🕐</span>Рассылка по будням, 06:00–18:00 МСК</li><li><span>💳</span>Оплата картой в рублях</li></ul></div>
 <div class="board" id="board"><ul class="pcs">${rows}</ul></div>
 <div class="included" id="included"><h3>Что входит в заказ</h3><ul>
 <li>Рассылка вашего резюме по выбранной базе компаний</li><li>Сопроводительное письмо — своё или готовое</li><li>Личный кабинет: ход рассылки и отправленные письма</li><li>Тему и письмо можно поменять в любой момент</li><li>Возможность заменить резюме</li><li>Можно исключить ненужные компании</li><li>Ответы компаний — в кабинете и на вашу почту</li><li>Вопросы менеджеру — прямо из кабинета</li></ul></div>
