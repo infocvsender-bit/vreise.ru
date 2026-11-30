@@ -943,7 +943,7 @@ let ENGINE = null;      // движок доступен и функциям в�
             const b = await body(req, 8000), text = clean(b.text, 3000); if(!text) return json(res, 400, {error: "Пустое сообщение"});
             await engine.note(o.id, text, "Ответ менеджера");
             let mailed = false;
-            try { await Mail.T.reply(o, text, "", null); mailed = true; } catch(e){}              // клиенту всегда уходит уведомление «новое сообщение» (без текста)
+            if(b.notify !== false && b.notify !== 0 && b.notify !== "0"){ try { await Mail.T.reply(o, text, "", null); mailed = true; } catch(e){} }   // по умолчанию клиенту уходит уведомление «новое сообщение» (без текста); бот спрашивает и может передать notify: false
             return json(res, 200, {ok: true, mailed});
         }
         if(req.method === "POST" && (m = p.match(/^\/orders\/([\w-]+)\/reply$/))){
