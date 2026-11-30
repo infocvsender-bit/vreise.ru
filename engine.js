@@ -309,7 +309,7 @@ module.exports = function engine(db){
                 if(job.status === "wait"){
                     if(Number(o.cover) && !o.cover_ok) continue;                       // ждём персональное письмо и подтверждение клиента
                     if(o.kind === "mailing" && !o.cv_b64) continue;                      // резюме не прикреплено — рассылка не начнётся, пока клиент не загрузит файл в кабинете
-                    if(!o.start_ok) continue;                                           // клиент ещё не нажал «Старт рассылки» в кабинете (или менеджер не запустил без него)
+                    /* 30.11: кнопки «Старт рассылки» больше нет — рассылка стартует сама, когда подтверждены оплата, e-mail и (если заказано) персональное письмо / резюме */
                     if(o.kind === "cv" && o.base && !o.res_ok) continue;               // резюме «Стандарт» + рассылка: ждём, пока клиент проверит и подтвердит готовое резюме
                     if(Date.parse(job.start_at) > Date.now() || (!isTest(o) && !inWindow(Date.now())) || !["paid", "in_progress"].includes(o.status) || !o.email_ok) continue;           // ждём оплату и подтверждение e-mail
                     try { await prepare(job, o); } catch(e){
