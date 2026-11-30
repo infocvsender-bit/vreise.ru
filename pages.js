@@ -303,8 +303,20 @@ ${payBlock}
         {t: "Оплата", s: paidDone ? "done" : "todo", d: o.status === "claimed" ? "проверяем платёж" : o.status === "new" ? "ждём оплату" : "получена"}];
     const noCv = o.kind === "mailing" && !o.cv_b64 && !o.cv_name && o.status !== "cancelled";
     const resPending = cv && mail && !!o.res_name && !o.res_ok && o.status !== "cancelled";
+    /* статус в шапке кабинета (30.11): Ожидает клиента → В очереди на рассылку → В процессе → Заказ завершён */
+    const coverMine = !!(std && std.coverWait && std.hasDraft);
+    const clientWait = (mail && (noCv || !o.email_ok || coverMine)) || resPending;
+    let cab = STATUS[o.status] || o.status, cabCls = o.status;
+    if(["paid", "in_progress"].includes(o.status)){
+        if(clientWait){ cab = "Ожидает клиента"; cabCls = "new"; }
+        else if(mail && jobs.some(j => j.status === "run")){ cab = "В процессе"; cabCls = "paid"; }
+        else if(mail && jobs.some(j => j.status === "pause")){ cab = "Рассылка на паузе"; cabCls = "claimed"; }
+        else if(mail && jobs.some(j => j.status === "wait") && !(std && std.coverWait)){ cab = "В очереди на рассылку"; cabCls = "claimed"; }
+        else cab = "В работе";
+    }
+    if(o.status === "done" || (mail && jobsEnded && paidDone)){ cab = "Заказ завершён"; cabCls = "done"; }
     if(cv) steps.push({t: "Резюме", s: o.res_name && !resPending ? "done" : "todo", d: resPending ? "ждёт вашего подтверждения" : o.res_name ? (mail ? "подтверждено" : "готово") : paidDone ? "составляем" : ""});
-    if(mail) steps.push({t: "Рассылка", s: jobsEnded ? "done" : "todo", d: jobsEnded ? "завершена" : jobs.some(j => j.status === "pause") ? "на паузе" : jobs.some(j => j.status === "run") ? "идёт" : jobs.length ? (resPending ? "после подтверждения резюме" : !o.email_ok ? "после подтверждения e-mail" : "ждёт старта") : paidDone ? "готовим" : ""});
+    if(mail) steps.push({t: "Рассылка", s: jobsEnded ? "done" : "todo", d: jobsEnded ? "завершена" : jobs.some(j => j.status === "pause") ? "на паузе" : jobs.some(j => j.status === "run") ? "идёт" : jobs.length ? (!paidDone ? "после оплаты" : resPending ? "ждёт вашего подтверждения резюме" : noCv ? "ждём ваше резюме" : !o.email_ok ? "ждём подтверждения e-mail" : coverMine ? "ждём подтверждения письма" : std && std.coverWait ? "готовим письмо" : "в очереди") : paidDone ? "готовим" : ""});
     steps.push({t: "Готово", s: o.status === "done" || steps.every(x => x.s === "done") ? "done" : "todo", d: ""});
     const nowIdx = steps.findIndex(x => x.s !== "done"); if(nowIdx >= 0) steps[nowIdx].s = "now";
     const tracker = o.status === "cancelled" ? `<div class="err">Заказ отменён.</div>`
@@ -407,7 +419,7 @@ ${schedList.length ? `<p style="margin:0 0 10px"><b>Старт${schedList.length
 ${msgs.map(m => `<div style="margin-top:14px;padding:10px 14px;border-radius:12px;background:${m.author === "Ответ менеджера" ? "#e9f6f3" : "#f3f6f7"}"><span class="hint">${m.author === "Ответ менеджера" ? "Менеджер" : "Вы"} · ${esc(new Date(m.at).toLocaleString("ru-RU", {day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}))}</span><div style="color:var(--ink);white-space:pre-wrap">${esc(m.text)}</div></div>`).join("")}
 <form id="msgf" style="margin-top:14px"><textarea class="in" id="msgt" maxlength="1500" placeholder="Ваш вопрос. Ответ придёт на ${esc(o.email)} и появится здесь." style="min-height:90px"></textarea>
 <div style="margin-top:10px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><button class="btn gold sm" id="msgb" type="submit">Отправить</button><span class="hint" id="msgs"></span></div></form></details></div>`;
-    const body = `<div class="page"><h1>Заказ №${o.num}</h1><p class="sub">${esc(o.title)} · <span class="tag ${o.status}">${STATUS[o.status] || o.status}</span></p>
+    const body = `<div class="page"><h1>Заказ №${o.num}</h1><p class="sub">${esc(o.title)} · <span class="tag ${cabCls}">${cab}</span></p>
 ${tracker}<div class="panel"><h3>Данные заказа</h3><table class="t"><tbody>
 <tr><td>Клиент</td><td>${esc([o.first_name, o.last_name].filter(Boolean).join(" "))}</td></tr><tr><td>E-mail</td><td>${esc(o.email)}</td></tr>
 ${o.phone ? `<tr><td>Телефон</td><td>${esc(o.phone)}</td></tr>` : ""}${o.position ? `<tr><td>Должность</td><td>${esc(o.position)}</td></tr>` : ""}
