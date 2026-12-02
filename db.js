@@ -78,6 +78,7 @@ module.exports = async function openDb(){
     try { await db.query(`ALTER TABLE orders ADD COLUMN hold TEXT`); } catch(e){}      // заморозка заказа менеджером: текст для клиента, пока не снята
     try { await db.query(`ALTER TABLE orders ADD COLUMN hold_at TEXT`); } catch(e){}
     await db.query(`ALTER TABLE orders ADD COLUMN promo TEXT`).catch(() => {});     // какой промокод применён к заказу
+    await db.query(`ALTER TABLE orders ADD COLUMN nag_ask TEXT`).catch(() => {});     // дата (МСК) последнего напоминания «рассылка не стартует — не подтверждено»
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина
     return db;

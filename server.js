@@ -1167,7 +1167,7 @@ let ENGINE = null;      // движок доступен и функциям в�
             const map = {
                 confirm: () => Mail.T.confirm(ord), paid: () => Mail.T.paid(ord), started: () => Mail.T.started(ord, job), finished: () => Mail.T.finished(ord, job),
                 reply: () => Mail.T.reply(ord, "Здравствуйте! Это пример ответа менеджера по вашему заказу.", "", null), newReplies: () => Mail.T.newReplies(ord, 2),
-                coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord), promo: () => Mail.T.promo(ord, "VR-DEMO23", engine.PROMO_PCT()),
+                coverDraft: () => Mail.T.coverDraft(ord, L.subject, L.text), cvReady: () => Mail.T.cvReady(ord), expired: () => Mail.T.expired(ord), reviewAsk: () => Mail.T.reviewAsk(ord), nag: () => Mail.T.nag(ord, (o && engine.nagItems(ord).length) ? engine.nagItems(ord) : ["email", "cover"]), promo: () => Mail.T.promo(ord, "VR-DEMO23", engine.PROMO_PCT()),
                 owner_order: () => { const t = ownerOrderText(ord); return Mail.send(to, `Заявка №${ord.num} — ${ord.title}`, ownerOrderHtml(ord, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты"], ["К оплате", Mail.rub(ord.price)], ["Статус", "ожидает оплаты"]]), t, undefined, false, ord.email); },
                 claimed: () => Mail.T.claimed(ord),
                 postponed: () => Mail.T.postponed(ord, {m: 1}, new Date(Date.now() + 2 * 864e5).toISOString(), "", false),

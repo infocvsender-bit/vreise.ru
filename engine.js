@@ -458,6 +458,34 @@ module.exports = function engine(db){
             Mail.owner(`🗑 Заказ №${o.num} не оплачен за ${UNPAID_H()} ч — отменён и удалён\n${o.first_name || ""} ${o.last_name || ""} · ${Mail.rub(o.price)}\nПисьмо клиенту ${sent ? "отправлено" : "НЕ отправлено"}`);
         }
     }
+    /* Ежедневное напоминание в 14:00 МСК (решение владельца 02.12): заказ с рассылкой оформлен, но она не стартует, потому что клиент не подтвердил
+       e-mail / персональное письмо / готовое резюме или не прикрепил файл резюме. Раз в день (14:00–18:00 МСК, по `orders.nag_ask`), не раньше чем через 3 часа
+       после заказа и не дольше NAG_DAYS (по умолчанию 14) дней; рассылка уже началась или заказ заморожен/отменён — молчим. */
+    const NAG_DAYS = () => { const n = Number(env("NAG_DAYS")); return n > 0 ? n : 14; };
+    const nagItems = o => {
+        if(!(o.kind === "mailing" || (o.kind === "cv" && o.base))) return [];                       // только заказы с рассылкой
+        const it = [];
+        if(!o.email_ok) it.push("email");
+        if(Number(o.cover) && !o.cover_ok && String(o.draft_letter || "").trim()) it.push("cover");  // письмо уже написано и ждёт клиента
+        if(o.kind === "cv" && o.base && !o.res_ok && o.res_name) it.push("resume");                  // резюме готово и ждёт клиента
+        if(o.kind === "mailing" && !o.cv_b64) it.push("file");
+        return it;
+    };
+    async function nagConfirm(){
+        if(mskParts(Date.now()).h < 14 || mskParts(Date.now()).h >= 18) return;
+        const day = new Date(Date.now() + MSK).toISOString().slice(0, 10);
+        const rows = await q(`SELECT * FROM orders WHERE status IN ('claimed','paid','in_progress') AND (nag_ask IS NULL OR nag_ask <> $1) AND created_at <= $2 AND created_at >= $3 ORDER BY created_at LIMIT 40`,
+            [day, new Date(Date.now() - 3 * 3600e3).toISOString(), new Date(Date.now() - NAG_DAYS() * DAY).toISOString()]);
+        for(const o of rows){
+            if(o.hold) continue;
+            const items = nagItems(o); if(!items.length) continue;
+            if(await one(`SELECT id FROM jobs WHERE order_id = $1 AND started_at IS NOT NULL`, [o.id])) continue;
+            await q(`UPDATE orders SET nag_ask = $1 WHERE id = $2`, [day, o.id]);                   // сначала отмечаем — повторов за день не будет
+            const names = {email: "e-mail", cover: "персональное письмо", resume: "готовое резюме", file: "файл резюме не прикреплён"};
+            Mail.T.nag(o, items).catch(() => {});
+            await note(o.id, `Клиенту отправлено ежедневное напоминание (14:00 МСК): рассылка не стартует — не подтверждено: ${items.map(k => names[k]).join(", ")}`, "Система");
+        }
+    }
     async function askReviews(){
         const cut = new Date(Date.now() - REVIEW_DAYS * DAY).toISOString();
         const rows = await q(`SELECT * FROM orders WHERE status = 'done' AND done_at IS NOT NULL AND done_at <= $1 AND review_ask IS NULL ORDER BY done_at LIMIT 20`, [cut]);
@@ -489,7 +517,7 @@ module.exports = function engine(db){
             await note(o.id, `Клиенту отправлен промокод ${code} (−${PROMO_PCT()}%, только на его e-mail, через 3 дня после рассылки)`, "Система");
         }
     }
-    const start = () => { if(!timer) timer = setInterval(() => { tick().catch(() => {}); if(Date.now() - reviewAt > 600e3){ reviewAt = Date.now(); askReviews().catch(() => {}); sendPromos().catch(err => console.error("promo:", err.message)); expireUnpaid().catch(e => console.error("expire:", e.message)); } if(Date.now() - replyAt > REPLY_MS()){ replyAt = Date.now(); pollReplies().catch(() => {}); pollInbox().catch(() => {}); } }, 5000); };
+    const start = () => { if(!timer) timer = setInterval(() => { tick().catch(() => {}); if(Date.now() - reviewAt > 600e3){ reviewAt = Date.now(); askReviews().catch(() => {}); sendPromos().catch(err => console.error("promo:", err.message)); expireUnpaid().catch(e => console.error("expire:", e.message)); nagConfirm().catch(e => console.error("nag:", e.message)); } if(Date.now() - replyAt > REPLY_MS()){ replyAt = Date.now(); pollReplies().catch(() => {}); pollInbox().catch(() => {}); } }, 5000); };
 
     /* клиент поменял список исключений: убираем подходящие адреса из ещё не отправленной очереди уже идущих рассылок */
     async function applyExclude(o){
@@ -605,5 +633,5 @@ module.exports = function engine(db){
         return c.domain;
     }
 
-    return {toPdf, askReviews, sendPromos, PROMO_PCT, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, weekendCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
+    return {toPdf, nagConfirm, nagItems, askReviews, sendPromos, PROMO_PCT, expireUnpaid, deleteOrder, pollReplies, pollInbox, startOrder, tick, start, jobCtl, applyExclude, setJobTime, postponeJob, startJobNow, sameDayCheck, weekendCheck, addJob, createBoxes, note, pick, baseCounts, testSend, letterFor, attachName, cvAttach, hasBase, parseExclude, deleteBox, byFleet, push: Push, flushReplies, notifyReplies10};
 };
