@@ -84,7 +84,9 @@ function create({one, q, now, Mail, env, siteUrl}){
         for(const [k, v] of Object.entries(h)) res.setHeader(k, v);
 
         if(p === "/health") return false;
-        if(isBanned(ip) && !isTrusted(ip)) return send(res, 403, "Forbidden", TXT), true;
+        /* 03.12: действующий ключ CRM (ссылка ?k= или cookie) снимает бан — раньше владельца с забаненного IP не пускало даже по новой ссылке («Forbidden») */
+        const crmKey = /^\/crm(\/|$)/.test(p) && !!KEY && (keyOk(req) || (p.replace(/\/+$/, "") === "/crm" && safeEq(u.searchParams.get("k") || "", KEY)));
+        if(isBanned(ip) && !isTrusted(ip) && !crmKey) return send(res, 403, "Forbidden", TXT), true;
         if(hit("rps:" + ip, 900, 60e3) && !isTrusted(ip)) return send(res, 429, "Too many requests", TXT, {"Retry-After": "60"}), true;
         if(SCAN.test(p) && !/^\/static\//.test(p)){ ban(ip, "сканер: " + p); return send(res, 403, "Forbidden", TXT), true; }
 
