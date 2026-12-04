@@ -84,9 +84,9 @@ module.exports = function engine(db){
     }
     /* порядок отправки: сначала компании, чей флот совпадает с видами судов, выбранными моряком; внутри группы — вперемешку.
        Далее — компании без указанного флота, в конце — с другим флотом. «Любые суда» / нет выбора — просто вперемешку. */
-    const FLEET_OF = [[/офшор/i, "offshore"], [/танкер|газовоз/i, "tanker"], [/пассажир|яхт|ро-ро|паром/i, "passenger"], [/контейнер|балкер|генеральн/i, "merchant"]];
+    const FLEET_OF = [[/офшор|offshore/i, "offshore"], [/танкер|газовоз|tanker|gas carrier/i, "tanker"], [/пассажир|яхт|ро-ро|паром|passenger|yacht|ro-ro|ferr/i, "passenger"], [/контейнер|балкер|генеральн|container|bulk|general cargo/i, "merchant"]];
     function wantFleets(o){
-        const v = String(o.vessel || ""); if(!v || /любые суда/i.test(v)) return [];
+        const v = String(o.vessel || ""); if(!v || /любые суда|any vessel/i.test(v)) return [];
         return [...new Set(FLEET_OF.filter(([re]) => re.test(v)).map(x => x[1]))];
     }
     function byFleet(rows, o){
@@ -135,7 +135,7 @@ module.exports = function engine(db){
         "Балкеры": "Bulk carriers", "Генеральные грузы": "General cargo", "Ро-ро / паромы": "Ro-Ro / ferries", "Пассажирские суда": "Passenger ships", "Яхты": "Yachts", "Любые суда": "Any vessel type"};
     const vesEn = s => String(s || "").split(/,\s(?=[А-ЯЁA-Z])/).map(x => VES_EN[x.trim()] || x.trim()).join(", ");
     const latin = s => cap(M.translit(s).replace(/[^a-z\s'-]/g, " ").replace(/\s+/g, " ").trim());
-    const posList = o => String(o.position || "").split(/,\s*/).map(x => x.trim()).filter(x => x && x !== "Другая");
+    const posList = o => String(o.position || "").split(/,\s*/).map(x => x.trim()).filter(x => x && x !== "Другая" && x !== "Other");
     function defaultLetter(o, ru){
         const name = [o.first_name, o.last_name].filter(Boolean).join(" "), P = posList(o), many = P.length > 1;
         const phone = o.phone ? `\n${ru ? "Телефон" : "Phone"}: ${o.phone}` : "";

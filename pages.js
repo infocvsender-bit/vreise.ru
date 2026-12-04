@@ -9,7 +9,7 @@ const env = k => String(process.env[k] || "").trim();
 const POSITIONS = ["Master", "Chief Officer", "Second Officer", "Third Officer", "DPO", "SDPO", "Chief Engineer", "Second Engineer", "Third Engineer", "Fourth Engineer", "ETO", "Electrician",
     "Bosun", "AB", "OS", "Crane Operator", "Deck Cadet", "Engine Cadet", "Motorman", "Fitter", "Welder", "Wiper", "Oiler", "Cook", "Steward", "Messman", "Medic"];
 const schedNote = day => `<details class="schnote"><summary>Как идёт рассылка</summary><p>Время московское. Старт — с 06:00 до 18:00. Письма уходят по будням с 06:00 до 18:00. <span data-sn="day"${day ? "" : " hidden"}>Ваша база небольшая и идёт не менее 6 часов: при старте до 12:00 всё уходит в тот же день; при старте с 08:00 и позже письма делятся между днём старта и следующим рабочим днём (с 06:00).</span><span data-sn="std"${day ? " hidden" : ""}>Если старт до 08:00 — вся рассылка уходит в тот же день до 18:00. При старте с 08:00 и позже письма делятся поровну на два рабочих дня: часть уходит в день старта до 18:00, остальные — на следующий рабочий день с 06:00. Дольше двух рабочих дней рассылка не идёт.</span> Дату старта можно выбрать только на будний день (пн–пт): в выходные письма не отправляются, вторая половина рассылки при необходимости продолжается в понедельник.</p></details>`;
-const VESSELS = ["Офшорные суда", "Контейнеровозы", "Танкеры (нефть, продукты, химия)", "Газовозы (LPG / LNG)", "Балкеры", "Генеральные грузы", "Ро-ро / паромы", "Пассажирские суда", "Яхты", "Любые суда"];
+const VESSELS = ["Offshore vessels", "Container ships", "Tankers (oil, products, chemicals)", "Gas carriers (LPG / LNG)", "Bulk carriers", "General cargo", "Ro-Ro / ferries", "Passenger ships", "Yachts", "Any vessel type"];   // 04.12 (решение владельца): виды судов и должности в формах — на английском
 
 const ld = o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`;
 const ORG = () => ({"@type": "Organization", "@id": siteUrl() + "/#org", name: "Vreise.ru", url: siteUrl() + "/", logo: {"@type": "ImageObject", url: siteUrl() + "/static/icon-192.png", width: 192, height: 192}, areaServed: "RU", availableLanguage: "ru"});
@@ -195,9 +195,9 @@ ${r("last", "Фамилия (на английском)", 'autocomplete="family-
 <label class="f">E-mail <i class="rq">*</i><small> — сюда придут письма и готовое резюме</small><input class="in" id="email" type="email" autocomplete="email"></label>
 ${r("phone", "Телефон", 'type="tel" autocomplete="tel" placeholder="+7 900 000 00 00"')}
 </div>
-<div class="fld"><div class="lbl">Должность <i class="rq">*</i> <small>— до 3-х</small></div><input type="hidden" id="position">${chips("position", POSITIONS.concat(["Другая"]), 3, "Выберите должность")}
+<div class="fld"><div class="lbl">Должность <i class="rq">*</i> <small>— до 3-х</small></div><input type="hidden" id="position">${chips("position", POSITIONS.concat(["Other"]), 3, "Select position")}
 <input class="in" id="positionOther" placeholder="Укажите вашу должность" hidden></div>
-<div class="fld"><div class="lbl">Предпочитаемый вид судов <i class="rq">*</i> <small>— до 5 типов</small></div><input type="hidden" id="vessel">${chips("vessel", VESSELS, 5, "Выберите типы судов")}</div>
+<div class="fld"><div class="lbl">Предпочитаемый вид судов <i class="rq">*</i> <small>— до 5 типов</small></div><input type="hidden" id="vessel">${chips("vessel", VESSELS, 5, "Select vessel types")}</div>
 <div class="grid2" style="margin-top:16px">
 <label class="f">Ссылка на LinkedIn<input class="in" id="linkedin" placeholder="https://linkedin.com/in/…"></label>
 <div class="fld" style="margin:0"><div class="lbl">Мессенджеры на этом номере <i class="rq">*</i></div><div class="chips" id="msgs"><label><input type="checkbox" name="msg" value="WhatsApp"><span>WhatsApp</span></label><label><input type="checkbox" name="msg" value="Telegram"><span>Telegram</span></label><label><input type="checkbox" name="msg" value="Viber"><span>Viber</span></label></div></div>
@@ -266,9 +266,9 @@ ${cv ? "" : `<details class="panel autofill"><summary>⚡ Не хотите за
 <label class="f">E-mail<small> — сюда придут письма и ответы компаний</small><input class="in" id="email" type="email" autocomplete="email" required></label>
 <label class="f">Телефон<input class="in" id="phone" type="tel" autocomplete="tel" placeholder="+7 …"></label>
 </div>
-<div class="fld"><div class="lbl">Должность <small>— до 3-х</small></div><input type="hidden" id="position">${chips("position", POSITIONS.concat(["Другая"]), 3, "Выберите должность")}
+<div class="fld"><div class="lbl">Должность <small>— до 3-х</small></div><input type="hidden" id="position">${chips("position", POSITIONS.concat(["Other"]), 3, "Select position")}
 <input class="in" id="positionOther" placeholder="Укажите вашу должность" hidden></div>
-<div class="fld"><div class="lbl">Предпочитаемый вид судов <small>— до 5 типов</small></div><input type="hidden" id="vessel">${chips("vessel", VESSELS, 5, "Выберите типы судов")}</div></div>
+<div class="fld"><div class="lbl">Предпочитаемый вид судов <small>— до 5 типов</small></div><input type="hidden" id="vessel">${chips("vessel", VESSELS, 5, "Select vessel types")}</div></div>
 ${cv ? `<div class="panel"><h3>Данные для резюме</h3>
 <label class="f">Расскажите о себе и опыте<small> — должности, суда, даты контрактов, образование, сертификаты, языки</small><textarea class="in" id="comment" style="min-height:190px"></textarea></label>
 <div style="margin-top:16px"><label class="f">Старое резюме или документы<small> — по желанию, PDF / Word / фото, до 5 МБ</small><input class="in" type="file" id="file" accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"></label></div></div>` :

@@ -440,14 +440,14 @@
             var vals = on.map(function(x){ return x.value; });
             box.querySelector(".ms-btn").textContent = vals.length ? vals.join(", ") : box.getAttribute("data-ph");
             box.classList.toggle("has", vals.length > 0);
-            if(name === "position"){ var oth = $("positionOther"); if(oth) oth.hidden = vals.indexOf("Другая") < 0; }
+            if(name === "position"){ var oth = $("positionOther"); if(oth) oth.hidden = vals.indexOf("Other") < 0; }
             hid.value = vals.join(", ");
         });
     });
     function positionValue(){
-        var v = $("position").value; if(v.split(", ").indexOf("Другая") < 0) return v;
+        var v = $("position").value; if(v.split(", ").indexOf("Other") < 0) return v;
         if(!$("positionOther")) return v;
-        var oth = $("positionOther").value.trim(); return v.split(", ").filter(function(x){ return x !== "Другая"; }).concat(oth ? [oth] : []).join(", ");
+        var oth = $("positionOther").value.trim(); return v.split(", ").filter(function(x){ return x !== "Other"; }).concat(oth ? [oth] : []).join(", ");
     }
 
     /* документы к резюме */
@@ -529,7 +529,7 @@
         if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) return "Укажите корректный e-mail";
         if(!phoneOk(val("phone"))) return "Телефон укажите с кодом страны, например +7 900 000 00 00";
         if(!$("position").value) return "Выберите должность";
-        if($("position").value.split(", ").indexOf("Другая") >= 0 && !val("positionOther")) return "Укажите вашу должность";
+        if($("position").value.split(", ").indexOf("Other") >= 0 && !val("positionOther")) return "Укажите вашу должность";
         if(!$("vessel").value) return "Выберите предпочитаемый вид судов";
         if(!document.querySelector("input[name=msg]:checked")) return "Отметьте мессенджеры на этом номере";
         var need = [["location", "местонахождение"], ["dob", "дату рождения"], ["english", "уровень английского"], ["school", "учебное заведение"], ["vesselExp", "суда, на которых есть опыт"], ["eyes", "цвет глаз"], ["height", "рост"],
@@ -546,7 +546,7 @@
         else {
             if(!val("first") || !val("last")) return fail("Укажите имя и фамилию");
             if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val("email"))) return fail("Укажите корректный e-mail");
-            if($("position").value.split(", ").indexOf("Другая") >= 0 && !val("positionOther")) return fail("Укажите вашу должность");
+            if($("position").value.split(", ").indexOf("Other") >= 0 && !val("positionOther")) return fail("Укажите вашу должность");
             if(fileEl && fileEl.hasAttribute("required") && !file) return fail("Загрузите ваше резюме (PDF, Word или Excel)");
             if(file && file.size > 5 * 1024 * 1024) return fail("Файл больше 5 МБ — уменьшите его или напишите менеджеру в чате");
         }
