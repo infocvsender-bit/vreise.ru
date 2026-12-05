@@ -323,12 +323,15 @@
         if(b !== null){ schedVals[Number(b)].t = e.target.value; }
         weekendNotes();
     });
+    var FULL_DAYS = [];                                     // дни без свободных мест (общий дневной лимит)
+    try { fetch("/api/days", {cache: "no-store"}).then(function(r){ return r.json(); }).then(function(d){ FULL_DAYS = d.full || []; }).catch(function(){}); } catch(e){}
     function schedCheck(){
         var n = mailCount(), today = mskDay(0), prev = "";
         for(var i = 0; i < n; i++){
             var v = schedVals[i]; if(!v || !/^\d{4}-\d{2}-\d{2}$/.test(v.d)) return "Выберите дату рассылки";
             if(v.d < today) return "Эта дата уже прошла — выберите другую";
             if(isWeekend(v.d)) return WEEKEND_MSG;
+            if(FULL_DAYS.indexOf(v.d) >= 0) return "На " + ruDate(v.d) + " нет свободных мест — выберите другой день.";
             if(v.d === today){
                 if(!todayOpen()) return NO_PLACES;
                 var tm = v.t.split(":"); if(Number(tm[0]) * 60 + Number(tm[1]) < minTodayMin() - 30) return "Это время уже прошло — выберите более позднее";

@@ -1,7 +1,7 @@
 "use strict";
 /* Vreise.ru — сервер: сайт, заказы, CRM, рассылка. Только русский язык. */
 const http = require("http"), fs = require("fs"), path = require("path"), crypto = require("crypto");
-const openDb = require("./db.js"), makeEngine = require("./engine.js"), Mail = require("./mails.js"), M = require("./mailer.js"), C = require("./catalog.js"), P = require("./pages.js"), CRM = require("./crmpage.js"), Mask = require("./mask.js"), Resume = require("./resume.js"), Online = require("./online.js"), Receipt = require("./receipt.js");
+const openDb = require("./db.js"), makeEngine = require("./engine.js"), Mail = require("./mails.js"), M = require("./mailer.js"), C = require("./catalog.js"), P = require("./pages.js"), CRM = require("./crmpage.js"), Mask = require("./mask.js"), Resume = require("./resume.js"), Online = require("./online.js"), Receipt = require("./receipt.js"), makeDayCap = require("./daycap.js");
 const {env} = M;
 
 const PUB = path.join(__dirname, "public");
@@ -176,6 +176,7 @@ function parseBase(text, defaultBase){
 let ENGINE = null;      // движок доступен и функциям вне основного замыкания (ownerOrderHtml)
 (async () => {
     const db = await openDb(), engine = ENGINE = makeEngine(db), q = (s, p) => db.query(s, p), one = (s, p) => db.one(s, p);
+    const DAYCAP = makeDayCap({q, env});
     Mail.setLog({
         async add({to, title, btn, url}){
             if(String(url || "").includes("demo-token")) return null;                       // тестовые письма из CRM не пишем
@@ -306,6 +307,7 @@ let ENGINE = null;      // движок доступен и функциям в�
     /* ---------- публичные API ---------- */
     async function publicApi(req, res, u){
         const p = u.pathname;
+        if(req.method === "GET" && p === "/api/days"){ const S = await DAYCAP.summary("").catch(() => ({full: []})); return json(res, 200, {full: S.full}, {"Cache-Control": "no-store"}); }   // дни без свободных мест
         if(req.method === "POST" && p === "/api/assistant") return askAssistant(req, res);
         if(p === "/api/chat"){                                   // живой чат моряка с менеджером (ответ менеджера — из админ-бота или CRM → «Чаты»)
             const ip = ipOf(req), okSid = x => /^[a-z0-9]{10,24}$/.test(String(x || ""));
@@ -444,6 +446,7 @@ let ENGINE = null;      // движок доступен и функциям в�
                     if(day - today > 200 * 864e5) return json(res, 400, {error: "Дата рассылки слишком далеко"});
                     prevDay = day;
                 }
+                { const dp = await DAYCAP.problem(arr); if(dp) return json(res, 409, {error: dp}); }          // общий дневной лимит приёма
                 schedule = JSON.stringify(arr);
             }
             const cover = b.cover ? 1 : 0;
@@ -637,7 +640,8 @@ let ENGINE = null;      // движок доступен и функциям в�
             const b = await body(req, 1000), j = await one(`SELECT * FROM jobs WHERE id = $1 AND order_id = $2`, [String(b.id || ""), o.id]);
             if(!j) return json(res, 404, {error: "Рассылка не найдена"});
             if(j.started_at || !["wait", "pause"].includes(j.status)) return json(res, 400, {error: "Рассылка уже началась — время менять поздно"});
-            try { const at = await engine.setJobTime(o, j, String(b.at || ""), {client: true}); await engine.note(o.id, `Клиент изменил время старта рассылки №${j.m}: ${String(b.at).replace("T", " ")} МСК`, "Клиент"); return json(res, 200, {ok: true, start_at: at}); }
+            try { { const dp = await DAYCAP.problem([String(b.at || "")], o.id); if(dp) return json(res, 409, {error: dp}); }
+                const at = await engine.setJobTime(o, j, String(b.at || ""), {client: true}); await engine.note(o.id, `Клиент изменил время старта рассылки №${j.m}: ${String(b.at).replace("T", " ")} МСК`, "Клиент"); return json(res, 200, {ok: true, start_at: at}); }
             catch(e){ return json(res, 400, {error: e.message}); }
         }
         /* список «куда не отправлять» */
@@ -1262,6 +1266,7 @@ let ENGINE = null;      // движок доступен и функциям в�
                 const K = env("ADMIN_HOOK_KEY"), k = String(req.headers["x-hook-key"] || ""), ka = Buffer.from(k), kb = Buffer.from(K);
                 if(K.length < 16 || ka.length !== kb.length || !crypto.timingSafeEqual(ka, kb)){ if(SEC.hit("hookbad:" + ipOf(req), 10, 3600e3)) SEC.ban(ipOf(req), "подбор ключа админ-бота"); return json(res, 403, {error: "key"}); }
                 const rest = u.pathname.slice("/api/hook".length);
+                if(req.method === "GET" && rest === "/day-load") return json(res, 200, {load: await DAYCAP.own("")});      // наши заказы по дням — для общего лимита дня
                 if(req.method === "GET" && rest === "/crm-link") return json(res, 200, {link: SEC.link()});
                 if(req.method === "POST" && rest === "/crm-rotate"){ await SEC.rotate(true); return json(res, 200, {link: SEC.link()}); }
                 if(!/^\/(orders|orders\/[\w-]+|orders\/[\w-]+\/(confirm|cancel|hold|unhold|cab-msg|note|reply|email-ok|cover-skip|res-skip|start-skip|base|letter|cover-letter|add-job|result|cv|res|sent\.csv|files\.zip|ai-resume|ai-resume\.docx|ai-resume\.pdf|ai-resume\/reset|boxes\/delete|doc\/[\w-]+)|bases|bases\/test|bases\/[\w-]+\.csv|boxes|boxes\/[\w-]+\/delete|chats|chats\/[a-z0-9]{10,24}|chats\/[a-z0-9]{10,24}\/(reply|close)|jobs\/[\w-]+|jobs\/[\w-]+\/(pause|resume|stop|retry|time|boxes|postpone))$/.test(rest)) return json(res, 404, {error: "not found"});
