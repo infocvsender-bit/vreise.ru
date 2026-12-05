@@ -1,11 +1,10 @@
 /* Общий дневной лимит приёма рассылок: считаем и свои заказы, и заказы второго сервиса (по общему ключу, только числа по датам).
-   День = день, на который выпадает отправка (дата старта; при старте с 08:00 — ещё и следующий рабочий день).
+   День = дата старта рассылки (решение владельца 05.12: считается только дата начала).
    Второй сервис недоступен — считаем только свои (приём не блокируем). Клиенту показывается только «на ДД.ММ нет свободных мест». */
 module.exports = function makeDayCap({q, env}){
     const DEF = () => Number(env("DAY_LIMIT_ALL")) > 0 ? Number(env("DAY_LIMIT_ALL")) : 9;
-    const nextWork = d => { let t = Date.parse(d + "T00:00:00Z"); do { t += 864e5; } while([0, 6].includes(new Date(t).getUTCDay())); return new Date(t).toISOString().slice(0, 10); };
     const ddmm = d => d.slice(8, 10) + "." + d.slice(5, 7);
-    const daysOf = arr => { const s = new Set(); for(const x of arr){ const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})/.exec(String(x)); if(!m) continue; s.add(m[1]); if(+m[2] >= 8) s.add(nextWork(m[1])); } return s; };
+    const daysOf = arr => { const s = new Set(); for(const x of arr){ const m = /^(\d{4}-\d{2}-\d{2})T(\d{2})/.exec(String(x)); if(!m) continue; s.add(m[1]); } return s; };
 
     async function own(exceptId){
         const load = {};

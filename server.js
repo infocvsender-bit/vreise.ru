@@ -189,9 +189,9 @@ let ENGINE = null;      // движок доступен и функциям в�
     let counts = null, countsAt = 0;
     const askAssistant = require("./assistant.js")({json, body, limited, ipOf, getCounts: () => getCounts()});
     /* Лимит приёма: не больше ORDERS_PER_DAY (по умолчанию 10) новых заказов в сутки по Москве; отменённые не считаются */
-    const ordersLimit = () => { const n = Number(env("ORDERS_PER_DAY")); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 10; };
+    const ordersLimit = () => { const n = Number(env("ORDERS_PER_DAY")); return Number.isFinite(n) && n > 0 ? Math.floor(n) : 0; };   // 05.12: по умолчанию без лимита заказов в сутки — ограничена только дата старта рассылки (daycap.js)
     const ordersToday = async () => { const msk = 3 * 3600e3, d = new Date(Date.now() + msk), start = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) - msk).toISOString(); return Number((await one(`SELECT COUNT(*) AS n FROM orders WHERE created_at >= $1 AND status <> 'cancelled'`, [start])).n); };
-    const ordersClosed = async () => (await ordersToday().catch(() => 0)) >= ordersLimit();
+    const ordersClosed = async () => ordersLimit() > 0 && (await ordersToday().catch(() => 0)) >= ordersLimit();
     const CLOSED_MSG = () => `Мы принимаем не больше ${ordersLimit()} заказов в день, чтобы выполнять каждый внимательно. Приём откроется завтра в 00:00 по Москве.`;
     const getCounts = async () => { if(!counts || Date.now() - countsAt > 300e3){ counts = await engine.baseCounts(); countsAt = Date.now(); } return counts; };
     const SEC = SECM.create({one, q, now, Mail, env, siteUrl: Mail.siteUrl});
@@ -476,7 +476,7 @@ let ENGINE = null;      // движок доступен и функциям в�
             if(promoCode){ await q(`UPDATE orders SET promo = $1 WHERE id = $2`, [promoCode, o.id]); await q(`UPDATE promo SET used_order_id = $1 WHERE code = $2`, [o.id, promoCode]); o.promo = promoCode; await engine.note(o.id, `Применён промокод ${promoCode}`, "Клиент").catch(() => {}); }
             Mail.T.confirm(o).catch(() => {});
             Mail.owner(ownerOrderText(o), o.id, true, ownerOrderHtml(o, "🆕 Новая заявка Vreise.ru", [["Способ оплаты", "💳 Картой в рублях"], ["Банк", "выберет клиент на странице оплаты (" + payBanks().map(x => x.name).join(" / ") + ") — при «Я оплатил(а)» пришлём"], ["К оплате", Mail.rub(o.price)], ["Статус", "ожидает оплаты"]]), o.email, `Заявка №${o.num} — ${o.title} — ${[o.first_name, o.last_name].filter(Boolean).join(" ")}`);                 // единственное уведомление, которое идёт и на почту
-            ordersToday().then(n => { if(n === ordersLimit()) Mail.toBot(`🚦 Дневной лимит заказов достигнут (${n}). До полуночи по Москве новые заказы не принимаются.`, "limit"); }).catch(() => {});
+            ordersToday().then(n => { if(ordersLimit() > 0 && n === ordersLimit()) Mail.toBot(`🚦 Дневной лимит заказов достигнут (${n}). До полуночи по Москве новые заказы не принимаются.`, "limit"); }).catch(() => {});
             return json(res, 200, {url: "/payment_in_rub?o=" + o.token, id: o.id, token: o.token});
         }
         if(req.method === "POST" && p === "/api/promo"){
