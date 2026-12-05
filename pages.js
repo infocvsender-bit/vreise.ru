@@ -228,7 +228,7 @@ ${promoPanel()}
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(C.cvPrice())}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;
     return shell({title: "Заказ резюме — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
-        hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script>`});
+        hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script><script src="/static/datepick.js?v=${V}" defer></script>`});
 }
 
 /* Если дневной лимит заказов исчерпан (closedMsg), сверху показывается плашка, а кнопка «Оформить заказ» отключена. */
@@ -282,7 +282,7 @@ ${promoPanel()}
 <input type="text" id="hp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true">
 <div class="sum"><div>К оплате<br><b id="total">${rub(cv ? C.cvPrice() : sv.price)}</b></div><button class="btn gold" id="go" type="submit">Оформить заказ</button></div></form></div>${coverModal()}`;
     return shell({title: (cv ? "Заказ резюме" : "Заказ рассылки") + " — Vreise.ru", desc: "Оформление заказа на Vreise.ru", path: "/order", noindex: true,
-        hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script>`});
+        hero: `<header class="hero short">${navTop(false)}</header>`, body, scripts: `<script src="/static/order.js?v=${V}" defer></script><script src="/static/datepick.js?v=${V}" defer></script>`});
 }
 
 /* ---------- страница заказа ---------- */
