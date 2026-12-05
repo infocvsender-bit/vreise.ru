@@ -57,7 +57,7 @@
     [].forEach.call(document.querySelectorAll(".jtcancel"), function(b){ b.addEventListener("click", function(){ b.closest(".jtf").hidden = true; }); });
     [].forEach.call(document.querySelectorAll(".jtsave"), function(b){
         b.addEventListener("click", function(){
-            var f = b.closest(".jtf"), msg = f.querySelector(".jtmsg"), v = f.querySelector(".jtv").value;
+            var f = b.closest(".jtf"), msg = f.querySelector(".jtmsg"), v = f.querySelector(".jtd").value ? f.querySelector(".jtd").value + "T" + f.querySelector(".jtt").value : "";
             if(!v){ say(msg, "Выберите дату и время"); return; }
             b.disabled = true; say(msg, "");
             post("/job-time", {id: f.getAttribute("data-j"), at: v.slice(0, 16)}).then(function(){ location.reload(); }).catch(function(e){ b.disabled = false; say(msg, e.message); });

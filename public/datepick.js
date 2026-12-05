@@ -3,7 +3,7 @@
    в личном кабинете (type=datetime-local .ws/.we) — кнопка 📅 рядом с полем, время не трогаем. Одинаковый файл на обоих сайтах. */
 (function(){
     if(window.__datepick) return; window.__datepick = 1;
-    var REPL = 'input[type=date][id^="mailDate"],input[type=date][data-sd]', BTN = 'input[type=datetime-local].ws,input[type=datetime-local].we';
+    var REPL = 'input[type=date][id^="mailDate"],input[type=date][data-sd],input[type=date].jtd', BTN = 'input[type=datetime-local].ws,input[type=datetime-local].we';
     var TXT = {
         ru: {busy: "На {d} нет свободных мест — выберите другой день.", we: "Выходной — выберите будний день (пн–пт).", past: "Эта дата уже прошла.", free: "свободно", full: "занято", off: "выходной", prev: "Предыдущий месяц", next: "Следующий месяц", pick: "Выбрать дату"},
         uk: {busy: "На {d} немає вільних місць — оберіть інший день.", we: "Вихідний — оберіть будній день (пн–пт).", past: "Ця дата вже минула.", free: "вільно", full: "зайнято", off: "вихідний", prev: "Попередній місяць", next: "Наступний місяць", pick: "Обрати дату"},

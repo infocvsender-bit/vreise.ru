@@ -355,6 +355,7 @@ ${payBlock}
         const mskVal = new Date(Date.parse(j.start_at) + MSKMS).toISOString().slice(0, 16);
         const btns = [];
         /* 30.11: «Пауза/Продолжить» и «Изменить время» из карточки убраны — пауза есть в «Настройках рассылки» ниже; здесь только отмена */
+        if(notStarted && !o.hold) btns.push(`<button class="btn sm jline jtime" data-j="${esc(j.id)}" type="button">🕒 Изменить дату и время</button>`);       // 05.12: возвращено — моряк сам меняет дату старта (занятые дни в календаре зачёркнуты)
         if(active && !o.hold) btns.push(`<button class="btn sm jbtn jred" data-j="${esc(j.id)}" data-a="cancel" data-sent="${Number(j.sent) || 0}" type="button">✖ Отменить рассылку</button>`);
         return `<div class="jc2"><div class="jh"><b>Рассылка №${j.m}</b><span class="jst ${j.status}">${badge}</span></div>
 ${j.moved_at && j.moved_to && ["wait", "pause"].includes(j.status) ? `<div class="movd">📅 <b>Рассылка перенесена</b> — новая дата ${j.started_at ? "продолжения" : "старта"}: <b>${fmtShort(Date.parse(j.moved_to))} МСК</b>${j.moved_note ? `<br><span>Причина: ${esc(j.moved_note)}</span>` : ""}<br><span>Делать ничего не нужно — рассылка стартует сама. Не подходит дата — напишите менеджеру в чате.</span></div>` : ""}
@@ -366,6 +367,10 @@ ${active ? `<span class="hint">Старт: ${fmtShort(startMs)} МСК · пла
 ${(!["run", "done"].includes(j.status) || btns.length) ? `<details class="cvd jdt"><summary>${["run", "done"].includes(j.status) ? "⚙️ Управление рассылкой" : "📊 Ход рассылки и управление"}</summary>${["run", "done"].includes(j.status) ? "" : `<div class="bigp"><div class="bgn">${pct}<small>%</small></div><div class="bgr"><div class="bar"><i style="width:${pct}%"></i></div>
 <div>${j.status === "done" ? `✅ Резюме отправлено в <b>${sentN.toLocaleString("ru-RU")}</b> ${sentN % 10 === 1 && sentN % 100 !== 11 ? "компанию" : "компаний"}` : total ? `Отправлено: <b>${sentN}</b> из ${total.toLocaleString("ru-RU")} адресов` : j.status === "stop" ? "Рассылка не была запущена" : "Отправлено: <b>0</b> · адреса подберём перед стартом"}</div>
 ${active ? `<span class="hint">Старт: ${fmtShort(startMs)} МСК · плановое окончание: ${fmtShort(endMs)} МСК</span>` : ""}</div></div>`}${btns.length ? `<div class="ja">${btns.join("")}<span class="hint jmsg"></span></div>` : ""}
+${notStarted && !o.hold ? (() => { const dv = mskVal.slice(0, 10), tv = mskVal.slice(11, 16), minD = Number(o.cover) ? dv : new Date(Date.now() + MSKMS).toISOString().slice(0, 10), ts = []; for(let h = 6; h < 18; h++) for(const mm of ["00", "30"]) ts.push(`${String(h).padStart(2, "0")}:${mm}`); if(!ts.includes(tv)) ts.push(tv); ts.sort();
+return `<div class="jtf" hidden data-j="${esc(j.id)}"><label class="f">Новая дата и время старта <small>— ${Number(o.cover) ? "время старта назначил менеджер: его можно только перенести на более позднее, раньше нельзя. " : ""}по Москве, будни, с 06:00 до 18:00, не раньше чем через час; на сегодня — только до 12:00 (старт не позже 15:00); между рассылками — минимум один день. Занятые дни в календаре зачёркнуты красным.</small></label>
+<div class="schrow"><input class="in jtd" type="date" min="${minD}" value="${dv}"><select class="in jtt">${ts.map(t => `<option${t === tv ? " selected" : ""}>${t}</option>`).join("")}</select></div>
+<div class="ja"><button class="btn gold sm jtsave" type="button">Сохранить время</button><button class="btn sm jline jtcancel" type="button">Отмена</button><span class="hint jtmsg"></span></div></div>`; })() : ""}
 </details>` : ""}</div>`; }).join("")}</div>` : "";
     /* куда не отправлять / адрес для ответов */
     const exList = String(o.exclude || "").split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
@@ -444,7 +449,7 @@ ${o.hold ? `<div class="err" style="background:#fdecea;color:#8a1f11;border:2px 
 </div>`;
     const live = ["claimed", "paid", "in_progress"].includes(o.status) ? `<script>setInterval(function(){var a=document.activeElement;if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))return;if(document.querySelector("textarea[data-dirty]"))return;location.reload()},45000);document.addEventListener("input",function(e){if(e.target&&e.target.tagName==="TEXTAREA")e.target.setAttribute("data-dirty","1")})</script>` : "";
     return shell({title: `Заказ №${o.num} — Vreise.ru`, desc: "Страница заказа", path: "/o/" + o.token, noindex: true, hero: `<header class="hero short">${navTop(false)}</header>`, body,
-        scripts: `<script>window.__tok=${JSON.stringify(o.token)}</script><script src="/static/order.js?v=${V}" defer></script><script src="/static/noselect.js?v=${V}" defer></script>${live}`});
+        scripts: `<script>window.__tok=${JSON.stringify(o.token)}</script><script src="/static/order.js?v=${V}" defer></script><script src="/static/datepick.js?v=${V}" defer></script><script src="/static/noselect.js?v=${V}" defer></script>${live}`});
 }
 
 /* ---------- политика и оферта ---------- */
