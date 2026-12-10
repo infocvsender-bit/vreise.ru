@@ -81,5 +81,8 @@ module.exports = async function openDb(){
     await db.query(`ALTER TABLE orders ADD COLUMN nag_ask TEXT`).catch(() => {});     // дата (МСК) последнего напоминания «рассылка не стартует — не подтверждено»
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина
+    /* 10.12: ruslan@lerus-online.com — убран из баз (по просьбе владельца): из base_rows, тестовой базы и ещё не отправленных очередей */
+    for(const t of ["base_rows", "test_rows"]) await db.query(`DELETE FROM ${t} WHERE LOWER(email) = 'ruslan@lerus-online.com'`).catch(() => {});
+    await db.query(`DELETE FROM queue WHERE LOWER(email) = 'ruslan@lerus-online.com' AND status = 'wait'`).catch(() => {});
     return db;
 };
