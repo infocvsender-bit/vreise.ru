@@ -1132,7 +1132,7 @@ let ENGINE = null;      // движок доступен и функциям в�
             if(!rows.length) return json(res, 400, {error: "Не нашёл ни одного адреса. Нужен список e-mail (по одному в строке) или CSV с колонкой email и выбранная база."});
             let added = 0, updated = 0;
             for(const r of rows){
-                if(String(r.email).toLowerCase() === "ruslan@lerus-online.com") continue;      // 10.12: убран из баз по просьбе владельца
+                if(["ruslan@lerus-online.com", "application@seawell.com.ua"].includes(String(r.email).toLowerCase())) continue;      // 10.12: убран из баз по просьбе владельца
                 const ex = await one(`SELECT bases, company, country, fleets FROM base_rows WHERE email = $1`, [r.email]);
                 if(!ex){ await q(`INSERT INTO base_rows(email, company, country, fleets, bases, added_at) VALUES($1,$2,$3,$4,$5,$6)`, [r.email, r.company, r.country, r.fleets, r.bases, now()]); added++; }
                 else {
