@@ -82,7 +82,7 @@ module.exports = async function openDb(){
     await db.query(`ALTER TABLE orders ADD COLUMN pay_bank TEXT`).catch(() => {});     // на какую карту/банк клиент сообщил об оплате
     for(const c of ["moved_at TEXT", "moved_to TEXT", "moved_note TEXT"]) await db.query(`ALTER TABLE jobs ADD COLUMN ${c}`).catch(() => {});     // «рассылка перенесена» менеджером: когда, на какую дату, причина
     /* 10.12–11.12: адреса убраны из баз по просьбе владельца: из base_rows, тестовой базы и ещё не отправленных очередей */
-    for(const e of ["ruslan@lerus-online.com", "%@seawell.com.ua"]){      // 11.12: весь домен Seawell
+    for(const e of ["ruslan@lerus-online.com", "%@seawell.com.ua", "sylvia@proteamaritimeconnection.com"]){      // 11.12: весь домен Seawell
         for(const t of ["base_rows", "test_rows"]) await db.query(`DELETE FROM ${t} WHERE LOWER(email) LIKE $1`, [e]).catch(() => {});
         await db.query(`DELETE FROM queue WHERE LOWER(email) LIKE $1 AND status = 'wait'`, [e]).catch(() => {});
     }
