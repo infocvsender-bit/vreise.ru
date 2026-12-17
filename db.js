@@ -87,7 +87,9 @@ module.exports = async function openDb(){
         await db.query(`DELETE FROM queue WHERE LOWER(email) LIKE $1 AND status = 'wait'`, [e]).catch(() => {});
     }
     /* 17.12: Delta Marine Crewing просит писать только на crew@ и ukraine@ — остальные адреса домена deltamarinecrewing.nl убраны из баз и из ещё не отправленных очередей */
-    for(const t of ["base_rows", "test_rows"]) await db.query(`DELETE FROM ${t} WHERE LOWER(email) LIKE '%@deltamarinecrewing.nl' AND LOWER(email) NOT IN ('crew@deltamarinecrewing.nl', 'ukraine@deltamarinecrewing.nl')`).catch(() => {});
-    await db.query(`DELETE FROM queue WHERE LOWER(email) LIKE '%@deltamarinecrewing.nl' AND LOWER(email) NOT IN ('crew@deltamarinecrewing.nl', 'ukraine@deltamarinecrewing.nl') AND status = 'wait'`).catch(() => {});
+    for(const t of ["base_rows", "test_rows"]) await db.query(`DELETE FROM ${t} WHERE LOWER(email) LIKE '%@deltamarinecrewing.nl' AND LOWER(email) NOT IN ('crew@deltamarinecrewing.nl', 'ukraine@deltamarinecrewing.nl', 'lithuania@deltamarinecrewing.nl')`).catch(() => {});
+    await db.query(`DELETE FROM queue WHERE LOWER(email) LIKE '%@deltamarinecrewing.nl' AND LOWER(email) NOT IN ('crew@deltamarinecrewing.nl', 'ukraine@deltamarinecrewing.nl', 'lithuania@deltamarinecrewing.nl') AND status = 'wait'`).catch(() => {});
+    /* 17.12: lithuania@ оставлен (решение владельца): если успели удалить — вернуть с теми же базами, что у crew@ */
+    await db.query(`INSERT INTO base_rows(email, company, country, fleets, bases, added_at) SELECT 'lithuania@deltamarinecrewing.nl', company, country, fleets, bases, added_at FROM base_rows WHERE email = 'crew@deltamarinecrewing.nl' ON CONFLICT (email) DO NOTHING`).catch(() => {});
     return db;
 };
